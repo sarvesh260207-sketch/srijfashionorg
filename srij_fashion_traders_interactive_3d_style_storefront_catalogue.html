@@ -2024,7 +2024,7 @@ let hero=person(false),owner=person(true);scene.add(hero,owner);let purse=addBox
 let active="street",ready=false,last=clock.getElapsedTime(),look=V(0,1,0);
 function resize(){let w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}window.addEventListener("resize",resize);resize();
 window.SRIJ3D={update(data){let dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;if(data.zone!==active){active=data.zone;street.visible=active==="street";shop.visible=active==="interior";scene.background.set(active==="street"?0x202b38:0x2c241e);scene.fog.color.copy(scene.background);scene.fog.density=active==="street" ? .009 : .016;ready=false}
-let p=data.player,x=(p.x-.5)*18,z=(p.y-.5)*13,dir=V(Math.sin(p.angle),0,Math.cos(p.angle));hero.position.set(x,0,z);hero.rotation.y=Math.atan2(dir.x,dir.z);
+let p=data.player,x=(p.x-.5)*18,z=(p.y-.5)*13,dir=V(Math.cos(p.angle),0,Math.sin(p.angle));hero.position.set(x,0,z);hero.rotation.y=Math.atan2(dir.x,dir.z);
 owner.position.set((.82-.5)*18,0,(.12-.5)*13);owner.rotation.y=Math.PI;
 let sw=p.isMoving?Math.sin(t*9)*.55:Math.sin(t*1.3)*.025;hero.userData.legs[0].rotation.x=sw;hero.userData.legs[1].rotation.x=-sw;hero.userData.arms[0].rotation.x=-sw*.7;hero.userData.arms[1].rotation.x=sw*.7;hero.userData.body.position.y=p.isMoving?Math.abs(Math.sin(t*9))*.035:Math.sin(t*1.4)*.01;
 owner.userData.arms[0].rotation.x=-.16+Math.sin(t*1.5)*.08;owner.userData.arms[1].rotation.x=.28+Math.sin(t*1.2)*.1;owner.userData.body.position.y=Math.sin(t*1.2)*.01;purse.position.y=1.05+(p.isMoving?Math.sin(t*9)*.035:0);

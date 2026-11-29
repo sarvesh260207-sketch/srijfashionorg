@@ -1969,70 +1969,133 @@
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 (()=>{
-const c=document.getElementById("srij-3d-world");if(!c)return;
-const r=new THREE.WebGLRenderer({canvas:c,antialias:true,powerPreference:"high-performance"});
-r.setPixelRatio(Math.min(devicePixelRatio||1,1.7));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x202b38);scene.fog=new THREE.FogExp2(0x202b38,.009);
-const cam=new THREE.PerspectiveCamera(54,1,.1,160),clock=new THREE.Clock();
-const M=(c,rough=.65,metal=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,...extra});
+const canvas=document.getElementById("srij-3d-world");if(!canvas)return;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.physicallyCorrectLights=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x202b38);scene.fog=new THREE.FogExp2(0x202b38,.0065);
+const camera=new THREE.PerspectiveCamera(53,1,.1,220),clock=new THREE.Clock();
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const mat={cream:M(0xe9ddc8,.8),wall:M(0xd6c7b1,.85),navy:M(0x142a42,.45),gold:M(0xc6a15e,.3,.75),wood:M(0x62412e,.45),floor:M(0x805b40,.38),glass:new THREE.MeshPhysicalMaterial({color:0xc9e5eb,roughness:.08,metalness:.08,transmission:.24,transparent:true,opacity:.28}),skin:M(0xa96e51,.65),hair:M(0x1c120f,.42),red:M(0x9f1930,.3,.1),sariGold:M(0xd1b16e,.28,.3),teal:M(0x175c60,.42),dark:M(0x202326,.65),white:M(0xf0eee8,.35),leaf:M(0x315b3a,.8),blue:M(0x17477e,.3),green:M(0x17634b,.3),plum:M(0x5c2854,.3)};
-function addBox(g,w,h,d,m,x,y,z,cast=true){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;g.add(o);return o}
-function addCyl(g,rt,rb,h,m,x,y,z,n=24){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
-function ball(g,rad,m,x,y,z,sx=1,sy=1,sz=1){let o=new THREE.Mesh(new THREE.SphereGeometry(rad,20,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o}
+const mat=(color,roughness=.65,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+const m={
+ asphalt:mat(0x24272b,.96),roadLine:mat(0xe8dfc8,.8),paver:mat(0x777875,.88),concrete:mat(0xaaa69d,.9),
+ plaster:mat(0xd9d0c0,.86),warmWall:mat(0xe8d8c0,.82),navy:mat(0x142a42,.4),gold:mat(0xc6a15e,.28,.72),
+ wood:mat(0x60412f,.43),woodLight:mat(0x9a704b,.4),floor:mat(0x805b40,.34),skin:mat(0xb77b5b,.52),
+ hair:mat(0x17100e,.36),red:mat(0xa51d32,.32),sari:mat(0xd1b16e,.28,.12),teal:mat(0x17656a,.38),
+ tealLight:mat(0x27848a,.4),salwar:mat(0x293b4b,.62),white:mat(0xf2eee6,.4),dark:mat(0x202326,.68),
+ leaf:mat(0x315b3a,.8),blue:mat(0x17477e,.32),green:mat(0x17634b,.34),plum:mat(0x602850,.32),
+ brass:mat(0xb48b4c,.26,.8),marble:mat(0xd8d0c4,.23,.08),glass:new THREE.MeshPhysicalMaterial({color:0xc8e1e6,roughness:.045,metalness:.08,transmission:.18,transparent:true,opacity:.22,thickness:.12})
+};
+function box(g,w,h,d,material,x,y,z,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;g.add(o);return o}
+function cylinder(g,rt,rb,h,material,x,y,z,n=28){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+function sphere(g,r,material,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+function tube(g,points,r,material,segments=28){const curve=new THREE.CatmullRomCurve3(points.map(p=>V(...p)));const o=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,r,8,false),material);o.castShadow=true;g.add(o);return o}
+function roundedRectTexture(text,sub){const c=document.createElement("canvas");c.width=1024;c.height=256;const x=c.getContext("2d");x.fillStyle="#142a42";x.fillRect(0,0,1024,256);x.strokeStyle="#d8bd80";x.lineWidth=8;x.strokeRect(14,14,996,228);x.textAlign="center";x.fillStyle="#f6e7c5";x.font="bold 106px Georgia";x.fillText(text,512,145);x.font="26px Arial";x.fillText(sub,512,204);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 const street=new THREE.Group(),shop=new THREE.Group();scene.add(street,shop);
-addBox(street,60,.2,48,M(0x272c32,.95),0,-.2,-4);addBox(street,60,.22,7,M(0x85827b,.9),0,-.02,8);
-addBox(street,32,8,1.2,mat.navy,0,4,-13);addBox(street,30,5.4,.35,mat.cream,0,3.1,-12.25);addBox(street,32,.9,1.35,mat.gold,0,8.25,-12.8);
-for(let i=0;i<9;i++){let x=-13.5+i*3.38;addBox(street,3.1,4.8,.08,mat.glass,x,3.05,-12);addBox(street,.07,5,.15,mat.gold,x+1.63,3.05,-11.88)}
-addBox(street,10,1.25,.3,mat.navy,0,7.1,-11.6);
-const signC=document.createElement("canvas");signC.width=1024;signC.height=220;const sg=signC.getContext("2d");sg.fillStyle="#142a42";sg.fillRect(0,0,1024,220);sg.strokeStyle="#d4b36e";sg.lineWidth=8;sg.strokeRect(12,12,1000,196);sg.textAlign="center";sg.fillStyle="#f4dfad";sg.font="bold 100px Georgia";sg.fillText("SRIJ FASHION",512,132);sg.font="28px Arial";sg.fillText("FASHION  •  TEXTILES  •  TRADITION",512,178);
-let sign=new THREE.Mesh(new THREE.PlaneGeometry(8.8,1.85),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signC)}));sign.position.set(0,7.1,-11.42);street.add(sign);
-for(let i=0;i<5;i++){let x=-9+i*4.5;addBox(street,1.35,.09,.65,mat.wood,x,.8,-11.2);addCyl(street,.24,.29,1.2,mat.white,x,.72,-11.2);addCyl(street,.5,.28,1.1,[mat.red,mat.gold,mat.blue,mat.green,mat.plum][i],x,.88,-11.22)}
-for(let x of [-17,17]){addCyl(street,.11,.15,5,M(0x292b2e),x,2.4,2);ball(street,.24,M(0xffd49a,.2,0,{emissive:0xffc16b,emissiveIntensity:1.5}),x,4.8,2)}
-// Boutique interior with timber floor, marble, glass, fluted panels and warm coves.
-addBox(shop,22,.24,17,mat.floor,0,-.15,0);addBox(shop,22,.2,17,mat.cream,0,6.2,0,false);addBox(shop,22,6.2,.3,mat.wall,0,3,-8.35);addBox(shop,.3,6.2,17,mat.wall,-11,3,0);addBox(shop,.3,6.2,17,mat.wall,11,3,0);
-addBox(shop,22,1.05,.25,mat.navy,0,5.55,-8.12);
-for(let i=0;i<48;i++)addBox(shop,.035,4.9,.04,i%5===0?mat.gold:mat.wood,-10.5+i*.445,2.9,-8.05,false);
-for(let i=0;i<5;i++){let x=-8.5+i*4.25;addBox(shop,3.25,3.8,.12,M(0xa78d70),x,3.2,-8);addBox(shop,3.05,3.55,.08,M(0xf5e8d6,.7,0,{emissive:0x503019,emissiveIntensity:.15}),x,3.2,-7.91);addBox(shop,3.3,.06,.25,mat.gold,x,1.3,-7.76);let spot=new THREE.SpotLight(0xffd5a0,34,10,.6,.7,1);spot.position.set(x,5.8,-5.8);spot.target.position.set(x,1.8,-7.8);shop.add(spot,spot.target);spot.castShadow=true}
-for(let i=0;i<7;i++){let x=-9+i*3;let l=new THREE.PointLight(0xffd5a0,17,8);l.position.set(x,5.9,-1);shop.add(l);addCyl(shop,.16,.16,.04,mat.gold,x,6.1,-1)}
-// Reception counter, marble top and gold reveal.
-addBox(shop,5.6,1.15,1.15,mat.cream,3.6,.7,-6.5);addBox(shop,5.7,.1,1.22,mat.gold,3.6,1.32,-6.5);addBox(shop,5.1,.75,1.02,mat.wood,3.6,.6,-6.42);addBox(shop,4.8,.7,.04,mat.cream,3.6,.65,-5.88);
-function rack(x,z,cols){addCyl(shop,.045,.045,3.2,mat.gold,x,2.2,z);addCyl(shop,.045,.045,3.2,mat.gold,x,2.2,z+2.6);addBox(shop,2.8,.06,.08,mat.gold,x,3.8,z+1.3);cols.forEach((co,i)=>{let g=new THREE.Group();g.position.set(x-1+i*.42,3.65,z+.3);shop.add(g);addBox(g,.32,1.8,.13,M(co,.3,.12),0,-.92,0);addBox(g,.025,1.65,.025,mat.gold,-.09,-.92,.08,false)})}
+// --- Chennai commercial street: tiled footpath, asphalt, shop row, utility details ---
+box(street,76,.24,62,m.asphalt,0,-.25,-5);
+box(street,76,.28,8,m.paver,0,-.02,8.5);
+for(let x=-37;x<38;x+=2.5)for(let z=5;z<12;z+=1.5){const tile=box(street,2.42,.018,1.42,mat((Math.floor(x/2.5)+Math.floor(z/1.5))%2?0x8b8982:0x777873,.9),x,.135,z,false);tile.receiveShadow=true}
+for(let x=-34;x<35;x+=8){box(street,.12,.018,2.8,m.roadLine,x,.012,-2,false)}
+// neighbouring commercial façades, recessed shutters, signage and balconies
+for(let side of [-1,1])for(let i=0;i<3;i++){const x=side*(21+i*8);box(street,7,10,1.2,mat([0xb8aa95,0x9eaaab,0xc7b79f][i],.88),x,5,-14.5);box(street,5.7,3.5,.15,mat(0x263744,.48),x,2.1,-13.82);box(street,6.4,.18,.35,m.gold,x,4,-13.7);box(street,6.6,.12,1.1,m.concrete,x,7.4,-13.9);for(let j=0;j<3;j++)box(street,1.5,1.5,.08,m.glass,x-2+j*2,6,-13.82,false)}
+// SriJ façade and deep glass portal
+box(street,32,8.8,1.6,m.navy,0,4.25,-13.2);box(street,31.2,5.7,.28,m.warmWall,0,3.1,-12.28);box(street,32,.8,1.4,m.gold,0,8.55,-13.15);
+for(let i=0;i<9;i++){const x=-13.5+i*3.38;box(street,3.1,5.15,.075,m.glass,x,3.1,-12.05);box(street,.075,5.45,.18,m.brass,x+1.62,3.1,-11.92);box(street,3.1,.08,.18,m.brass,x,5.82,-11.92,false);box(street,3.1,.08,.18,m.brass,x,.42,-11.92,false)}
+box(street,10.8,1.35,.3,m.navy,0,7.15,-11.58);
+const sign=new THREE.Mesh(new THREE.PlaneGeometry(9.6,1.95),new THREE.MeshBasicMaterial({map:roundedRectTexture("SRIJ FASHION","FASHION  •  TEXTILES  •  TRADITION")}));sign.position.set(0,7.16,-11.4);street.add(sign);
+// display windows and dressed mannequins visible from street
+for(let i=0;i<4;i++){const x=-10.5+i*7; cylinder(street,.62,.62,.18,m.wood,x,.22,-11.15,36);const g=new THREE.Group();g.position.set(x,0,-11.15);street.add(g);cylinder(g,.12,.12,.08,m.gold,0,.36,0);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.55,5,14),m.white);torso.position.y=1.45;g.add(torso);sphere(g,.16,m.white,0,1.98,0,.85,1.1,.8);const dr=new THREE.Mesh(new THREE.CylinderGeometry(.25,.47,1.45,32,8,true),mat([0x98213b,0xd4b66c,0x1e507e,0x17634b][i],.27,.12,{side:THREE.DoubleSide}));dr.position.y=.95;g.add(dr)}
+// street lamps, palms, planters, scooters
+for(let x of [-17,17]){cylinder(street,.075,.12,5.8,m.dark,x,2.8,3);tube(street,[[x,5.5,3],[x,5.9,3],[x+Math.sign(x)*.8,5.9,3]],.045,m.dark);sphere(street,.22,mat(0xffd49a,.25,0,{emissive:0xffb85c,emissiveIntensity:1.8}),x+Math.sign(x)*.8,5.75,3,.9,.7,.9)}
+function palm(x,z){cylinder(street,.19,.32,5.2,mat(0x76523a,.9),x,2.6,z);for(let i=0;i<9;i++){const a=i*Math.PI*2/9;const pts=[[x,4.7,z],[x+Math.cos(a)*.8,5.3,z+Math.sin(a)*.8],[x+Math.cos(a)*1.9,5.0,z+Math.sin(a)*1.9]];tube(street,pts,.07,mat(0x345b38,.85),12);for(let j=1;j<6;j++)sphere(street,.12,m.leaf,x+Math.cos(a)*j*.29,5.05+Math.sin(j*.6)*.2,z+Math.sin(a)*j*.29,1.8,.45,.65)}}
+palm(-25,5);palm(25,5);
+function scooter(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);street.add(g);const cm=mat(color,.27,.3);for(let q of [-.68,.68]){const w=cylinder(g,.32,.32,.12,m.dark,0,.35,q,24);w.rotation.x=Math.PI/2;const hub=cylinder(g,.12,.12,.125,m.brass,0,.35,q,20);hub.rotation.x=Math.PI/2}const shell=new THREE.Mesh(new THREE.SphereGeometry(.55,24,16),cm);shell.position.set(0,.9,0);shell.scale.set(.65,.72,1.2);g.add(shell);box(g,.12,.62,.12,m.dark,0,1.4,-.5);box(g,.9,.07,.1,m.dark,0,1.65,-.48);box(g,.38,.1,.48,m.dark,0,1.25,.35)}
+scooter(-12,8,0x9f2537);scooter(13,8,0x233f55);
+// --- boutique interior with real depth, ceiling coves, wood boards, brass and marble ---
+box(shop,22,.24,17,m.floor,0,-.15,0);box(shop,22,.2,17,m.warmWall,0,6.2,0,false);box(shop,22,.22,17,m.wood,0,6.05,0,false);
+for(let i=0;i<26;i++)box(shop,.025,.015,16,m.woodLight,-10.4+i*.82,-.017,0,false);
+box(shop,22,6.2,.3,m.warmWall,0,3,-8.35);box(shop,.3,6.2,17,m.warmWall,-11,3,0);box(shop,.3,6.2,17,m.warmWall,11,3,0);
+box(shop,22,.16,.25,m.gold,0,5.8,-8.12);box(shop,22,.16,.25,m.gold,0,5.8,8.12);
+for(let i=0;i<48;i++)box(shop,.035,4.9,.04,i%5===0?m.gold:m.wood,-10.5+i*.445,2.9,-8.05,false);
+for(let i=0;i<5;i++){const x=-8.5+i*4.25;box(shop,3.25,3.8,.12,mat(0xa78d70),x,3.2,-8);box(shop,3.05,3.55,.08,mat(0xf5e8d6,.7,0,{emissive:0x503019,emissiveIntensity:.15}),x,3.2,-7.91);box(shop,3.3,.06,.25,m.gold,x,1.3,-7.76);const spot=new THREE.SpotLight(0xffd5a0,110,12,.55,.75,1.5);spot.position.set(x,5.8,-5.8);spot.target.position.set(x,1.8,-7.8);shop.add(spot,spot.target);spot.castShadow=true}
+for(let i=0;i<7;i++){const x=-9+i*3;const light=new THREE.PointLight(0xffd5a0,38,9);light.position.set(x,5.8,-1);shop.add(light);cylinder(shop,.16,.16,.04,m.gold,x,6.1,-1)}
+// detailed ceiling panel grid and recessed downlights
+for(let x=-9;x<=9;x+=3){box(shop,2.7,.04,.04,m.gold,x,6.0,1,false);for(let z of [-5,-1,3,6]){cylinder(shop,.16,.16,.035,m.brass,x,5.93,z);const lamp=new THREE.PointLight(0xffd4a0,13,5);lamp.position.set(x,5.8,z);shop.add(lamp)}}
+// reception with veined marble counter, backlit logo panel
+box(shop,5.8,1.15,1.2,m.marble,3.6,.7,-6.5);box(shop,5.9,.1,1.24,m.gold,3.6,1.32,-6.5);box(shop,5.15,.72,1.04,m.wood,3.6,.6,-6.42);box(shop,4.9,.7,.035,m.warmWall,3.6,.65,-5.88);
+const logo=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.45),new THREE.MeshBasicMaterial({map:roundedRectTexture("SRIJ","FASHION HOUSE")}));logo.position.set(3.6,.68,-5.85);shop.add(logo);
+function rack(x,z,colors){cylinder(shop,.045,.045,3.2,m.gold,x,2.2,z);cylinder(shop,.045,.045,3.2,m.gold,x,2.2,z+2.6);box(shop,2.8,.06,.08,m.gold,x,3.8,z+1.3);colors.forEach((color,i)=>{const g=new THREE.Group();g.position.set(x-1+i*.42,3.65,z+.3);shop.add(g);const fabric=mat(color,.28,.08,{side:THREE.DoubleSide});const cloth=new THREE.Mesh(new THREE.PlaneGeometry(.34,1.8,8,18),fabric);cloth.position.y=-.9;cloth.rotation.y=-.06;g.add(cloth);for(let f=0;f<4;f++)tube(g,[[-.14,-.12-f*.38,.012],[-.08,-.3-f*.38,.035],[-.11,-.48-f*.38,.01]],.008,m.gold,8);cylinder(g,.018,.018,.24,m.gold,0,-.04,0,10)})}
 rack(-8,-3,[0x8d1730,0xc5a14e,0x194780,0x17634b,0x602850]);rack(8,-2,[0xc5a14e,0x8d1730,0x17634b,0x194780,0xe4d4bb]);rack(-8,3,[0x194780,0x8d1730,0xc5a14e,0x602850,0x17634b]);
-for(let x of [-10,10]){addBox(shop,1.4,2.7,.8,mat.wood,x,1.4,-.3);for(let k=0;k<4;k++){addBox(shop,1.35,.06,.8,mat.gold,x,.45+k*.62,-.3);for(let j=0;j<3;j++)addBox(shop,.38,.22,.6,[mat.red,mat.blue,mat.gold,mat.green][(j+k)%4],x-.42+j*.42,.6+k*.62,-.3)}}
-// Mannequins wearing rich silk sarees on display plinths.
-const dpos=[[-5.04,-1.82],[0,-1.56],[5.04,-1.82],[-5.04,2.34],[0,2.08],[5.04,2.34]],dcol=[0x941a32,0xc7a34f,0x17457e,0x17634b,0x602850,0x9a3442];
-const displayGroups=[];
-dpos.forEach((p,i)=>{addCyl(shop,.95,.95,.22,mat.wood,p[0],.12,p[1],40);addCyl(shop,.84,.84,.08,mat.gold,p[0],.27,p[1],40);let g=new THREE.Group();g.position.set(p[0],0,p[1]);shop.add(g);addCyl(g,.12,.12,.08,mat.gold,0,.35,0);addCyl(g,.18,.26,.18,mat.white,0,.5,0);let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.7,5,14),mat.white);torso.position.y=1.55;g.add(torso);ball(g,.18,mat.white,0,2.15,0,.8,1.1,.8);let cloth=new THREE.Mesh(new THREE.CylinderGeometry(.28,.58,1.6,36,8,true),new THREE.MeshStandardMaterial({color:dcol[i],roughness:.28,metalness:.12,side:THREE.DoubleSide}));cloth.position.y=1;cloth.castShadow=true;g.add(cloth);for(let k=0;k<14;k++){let a=k*Math.PI*2/14;let edge=addBox(g,.018,1.48,.018,mat.gold,Math.sin(a)*.43,1,Math.cos(a)*.43,false);edge.rotation.y=a}let drape=new THREE.Mesh(new THREE.PlaneGeometry(.85,2,8,12),new THREE.MeshStandardMaterial({color:dcol[i],roughness:.3,side:THREE.DoubleSide}));drape.position.set(.22,1.55,.2);drape.rotation.z=-.12;g.add(drape);displayGroups.push(g)});
-addBox(shop,1.8,3.5,.1,mat.gold,-9,2.1,6.8);addBox(shop,1.65,3.35,.06,M(0xaebfc1,.1,.75),-9,2.1,6.75);
-addBox(shop,2.5,.4,1,mat.wood,8,.2,5.8);for(let i=0;i<8;i++)ball(shop,.35,mat.leaf,8+(Math.random()-.5),1.3+Math.random(),5.8+(Math.random()-.5),.8,1.4,.8);
-// Real-time lighting and soft shadow map.
-scene.add(new THREE.HemisphereLight(0xe4ecff,0x493626,1.7));let sun=new THREE.DirectionalLight(0xffe0b9,3.2);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;scene.add(sun);let fill=new THREE.PointLight(0xffc98b,28,24);fill.position.set(0,4,0);shop.add(fill);
-// Procedural animated character rigs. Hair length and cloth silhouette are deliberately emphasized from the rear camera.
-function person(owner){let root=new THREE.Group(),body=new THREE.Group();root.add(body);let skin=owner?mat.skin:M(0xb77c5c),cloth=owner?mat.red:mat.teal,lower=owner?mat.sariGold:mat.dark;
-let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,6,16),cloth);torso.position.y=1.45;torso.castShadow=true;body.add(torso);
-let skirt=new THREE.Mesh(new THREE.ConeGeometry(owner ? .49 : .38,1.05,28,1,true),lower);skirt.position.y=.8;skirt.castShadow=true;body.add(skirt);
-addCyl(body,.09,.1,.18,skin,0,2,0,16);ball(body,.22,skin,0,2.25,0,.84,1.1,.85);ball(body,.24,mat.hair,0,2.37,-.04,.96,.72,.94);
-for(let i=0;i<11;i++){let strand=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.78+(i%3)*.15,4,8),mat.hair);strand.position.set((i-5)*.05,1.82,-.2);strand.rotation.z=(i-5)*-.035;strand.castShadow=true;body.add(strand)}
-ball(body,.025,M(0x231815),-.08,2.29,.18);ball(body,.025,M(0x231815),.08,2.29,.18);ball(body,.025,owner?mat.gold:mat.gold,0,2.43,.19);
-let arms=[],legs=[];for(let side of [-1,1]){let a=new THREE.Group();a.position.set(side*.34,1.78,0);body.add(a);let sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.4,4,10),cloth);sleeve.position.y=-.25;a.add(sleeve);let fore=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.35,4,10),skin);fore.position.y=-.58;a.add(fore);arms.push(a);let l=new THREE.Group();l.position.set(side*.14,.48,0);body.add(l);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,10),lower);leg.position.y=-.28;l.add(leg);addBox(l,.2,.12,.38,M(0x171719),0,-.56,.08);legs.push(l)}
-if(owner){let p=new THREE.Mesh(new THREE.PlaneGeometry(.7,1.7,8,14),new THREE.MeshStandardMaterial({color:0xd6b775,roughness:.3,side:THREE.DoubleSide}));p.position.set(.3,1.28,-.08);p.rotation.z=-.18;body.add(p);for(let i=0;i<8;i++)addBox(body,.018,1.5,.018,mat.gold,-.02+i*.09,1.28,.02,false)}
-else{let d=new THREE.Mesh(new THREE.PlaneGeometry(.58,1.4,8,12),new THREE.MeshStandardMaterial({color:0xd2b67d,roughness:.4,side:THREE.DoubleSide}));d.position.set(.28,1.3,-.14);d.rotation.z=-.2;body.add(d)}
-root.userData={body,arms,legs};return root}
-let hero=person(false),owner=person(true);scene.add(hero,owner);let purse=addBox(hero,.3,.38,.14,M(0x493020),.43,1.05,.04);purse.rotation.z=-.12;
-// Camera follows behind and slightly above the character with gentle cinematic lag.
-let active="street",ready=false,last=clock.getElapsedTime(),look=V(0,1,0);
-function resize(){let w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}window.addEventListener("resize",resize);resize();
-window.SRIJ3D={update(data){let dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;if(data.zone!==active){active=data.zone;street.visible=active==="street";shop.visible=active==="interior";scene.background.set(active==="street"?0x202b38:0x2c241e);scene.fog.color.copy(scene.background);scene.fog.density=active==="street" ? .009 : .016;ready=false}
-let p=data.player,x=(p.x-.5)*18,z=(p.y-.5)*13,dir=V(Math.cos(p.angle),0,Math.sin(p.angle));hero.position.set(x,0,z);hero.rotation.y=Math.atan2(dir.x,dir.z);
-owner.position.set((.82-.5)*18,0,(.12-.5)*13);owner.rotation.y=Math.PI;
-let sw=p.isMoving?Math.sin(t*9)*.55:Math.sin(t*1.3)*.025;hero.userData.legs[0].rotation.x=sw;hero.userData.legs[1].rotation.x=-sw;hero.userData.arms[0].rotation.x=-sw*.7;hero.userData.arms[1].rotation.x=sw*.7;hero.userData.body.position.y=p.isMoving?Math.abs(Math.sin(t*9))*.035:Math.sin(t*1.4)*.01;
-owner.userData.arms[0].rotation.x=-.16+Math.sin(t*1.5)*.08;owner.userData.arms[1].rotation.x=.28+Math.sin(t*1.2)*.1;owner.userData.body.position.y=Math.sin(t*1.2)*.01;purse.position.y=1.05+(p.isMoving?Math.sin(t*9)*.035:0);
-let target=V(x,1.35,z).add(dir.clone().multiplyScalar(2.2)),goal=V(x-dir.x*5.8,3.55,z-dir.z*5.8);if(!ready){cam.position.copy(goal);look.copy(target);ready=true}
-let k=1-Math.exp(-dt*4.5);cam.position.lerp(goal,k);look.lerp(target,1-Math.exp(-dt*5));cam.lookAt(look);cam.fov=active==="interior"?56:52;cam.updateProjectionMatrix();r.render(scene,cam)}};
-street.children.forEach(o=>{if(o.position.z < -10) o.position.z += 13;});
+// folded saree stacks on lit shelving
+for(let side of [-1,1]){const x=side*9.8;box(shop,1.6,3,.9,m.wood,x,1.5,-.3);for(let r=0;r<5;r++){box(shop,1.58,.055,.94,m.gold,x,.42+r*.55,-.3,false);for(let j=0;j<3;j++){const col=[0x9e2037,0xd1ae62,0x214b7d,0x17634b,0x602850][(r+j)%5];const folded=box(shop,.42,.22,.72,mat(col,.32,.06),x-.47+j*.47,.56+r*.55,-.3);folded.rotation.z=(j-1)*.025}}}
+// Saree mannequins with layered pleats, borders and gold thread detailing
+const positions=[[-5,-1.8],[0,-1.5],[5,-1.8],[-5,2.35],[0,2.1],[5,2.35]],colors=[0x941a32,0xc7a34f,0x17457e,0x17634b,0x602850,0x9a3442];
+positions.forEach((p,i)=>{cylinder(shop,.95,.95,.22,m.wood,p[0],.12,p[1],40);cylinder(shop,.84,.84,.08,m.gold,p[0],.27,p[1],40);const g=new THREE.Group();g.position.set(p[0],0,p[1]);shop.add(g);cylinder(g,.12,.12,.08,m.gold,0,.35,0);cylinder(g,.18,.26,.18,m.white,0,.5,0);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.7,5,16),m.white);torso.position.y=1.55;g.add(torso);sphere(g,.18,m.white,0,2.15,0,.8,1.1,.8);
+const fabric=mat(colors[i],.24,.16,{side:THREE.DoubleSide});const verts=[],idx=[];const rows=18,cols=64;for(let y=0;y<=rows;y++){const v=y/rows;for(let j=0;j<=cols;j++){const a=j/cols*Math.PI*2;const fold=Math.sin(a*9+v*2)*.035+Math.sin(a*17)*.012;const rad=.28+v*.3+fold;verts.push(Math.cos(a)*rad,1.8-v*1.55,Math.sin(a)*rad)}}for(let y=0;y<rows;y++)for(let j=0;j<cols;j++){const a=y*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1)}const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();const skirt=new THREE.Mesh(geo,fabric);skirt.castShadow=true;g.add(skirt);
+for(let k=0;k<18;k++){const a=k*Math.PI*2/18; tube(g,[[Math.cos(a)*.31,1.78,Math.sin(a)*.31],[Math.cos(a)*.43,1.1,Math.sin(a)*.43],[Math.cos(a)*.58,.28,Math.sin(a)*.58]],.008,m.gold,12)}
+// pallu flowing over shoulder, with gold edging
+const pallu=new THREE.Mesh(new THREE.PlaneGeometry(.72,1.65,12,24),new THREE.MeshStandardMaterial({color:colors[i],roughness:.27,metalness:.1,side:THREE.DoubleSide}));pallu.position.set(.23,1.55,.18);pallu.rotation.z=-.22;g.add(pallu);displayGroups.push(g)});
+box(shop,1.8,3.5,.1,m.gold,-9,2.1,6.8);box(shop,1.65,3.35,.06,mat(0xb9c8c9,.08,.75),-9,2.1,6.75);
+box(shop,2.5,.4,1,m.wood,8,.2,5.8);for(let i=0;i<10;i++)sphere(shop,.35,m.leaf,8+(Math.random()-.5),1.3+Math.random(),5.8+(Math.random()-.5),.8,1.4,.8);
+// Plants with animated leaf sway
+const plants=[];for(let x of [-9.8,9.5]){cylinder(shop,.38,.48,.65,mat(0x78523d,.8),x,.35,6.5);const group=new THREE.Group();group.position.set(x,0,6.5);shop.add(group);for(let j=0;j<12;j++){const a=j*Math.PI*2/12;const leaf=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),m.leaf);leaf.position.set(Math.cos(a)*.45,1.05+(j%3)*.16,Math.sin(a)*.45);leaf.scale.set(.5,2,.7);group.add(leaf)}plants.push(group)}
+// physically layered lighting
+scene.add(new THREE.HemisphereLight(0xe4ecff,0x493626,1.4));const sun=new THREE.DirectionalLight(0xffe0b9,3.5);sun.position.set(-8,18,12);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00015;scene.add(sun);
+const fill=new THREE.PointLight(0xffc98b,45,28);fill.position.set(0,4,0);shop.add(fill);
+const rim=new THREE.DirectionalLight(0x9cb9dc,1.1);rim.position.set(12,9,4);scene.add(rim);
+// Tailored female game character: fitted kurti, salwar, dupatta, long hair and fine trims.
+function createPerson(isOwner){const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);const skin=isOwner?mat(0xb87959,.48):mat(0xc18a69,.48),top=isOwner?m.red:m.teal,lower=isOwner?m.sari:m.salwar;
+const pelvis=new THREE.Group();pelvis.position.y=.92;rig.add(pelvis);
+const pants=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.68,6,14),lower);pants.position.y=-.32;pants.scale.set(1,.9,.78);pelvis.add(pants);
+for(let side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.15,.55,0);rig.add(leg);const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,5,12),lower);thigh.position.y=-.28;leg.add(thigh);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.23,.12,.4),mat(0x28201b,.7));shoe.position.set(0,-.57,.09);leg.add(shoe);pelvis.userData||(pelvis.userData.legs=[]);pelvis.userData.legs.push(leg)}
+// kurti silhouette with a softly flared lower hem
+const tunicGeo=new THREE.CylinderGeometry(.27,.43,1.18,40,8,true);const tunic=new THREE.Mesh(tunicGeo,top);tunic.position.y=1.43;tunic.castShadow=true;rig.add(tunic);
+const neck=sphere(rig,.105,skin,0,2.12,0,.8,1.1,.8);
+sphere(rig,.225,skin,0,2.36,.015,.86,1.08,.9);
+// neck opening and subtle face features
+sphere(rig,.022,mat(0x2b1b16),-.075,2.39,.205,.8,.6,.6);sphere(rig,.022,mat(0x2b1b16),.075,2.39,.205,.8,.6,.6);
+tube(rig,[[0,2.35,.21],[0,2.29,.235],[.012,2.27,.21]],.009,mat(0x98644d),8);
+tube(rig,[[-.045,2.2,.17],[0,2.18,.19],[.045,2.2,.17]],.012,mat(0x8c3f42),8);
+if(isOwner)sphere(rig,.025,m.red,0,2.52,.19,.7,.7,.7);
+// hair cap and long back hair as layered curved ribbons
+sphere(rig,.235,m.hair,0,2.48,-.025,1.04,.7,1.02);
+const hairMat=m.hair;
+for(let i=0;i<21;i++){const x=-.19+i*.019;const curve=new THREE.CatmullRomCurve3([V(x,2.5,-.11),V(x*.95,2.28,-.22),V(x*.9,1.95,-.25),V(x*.78,1.52,-.21)]);const strand=new THREE.Mesh(new THREE.TubeGeometry(curve,22,.018+(i%3)*.003,7,false),hairMat);strand.castShadow=true;rig.add(strand)}
+// two articulated arms with cloth sleeves, skin hands and gold bangles
+const arms=[];for(let side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.31,1.88,0);rig.add(arm);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.43,5,12),top);sleeve.position.set(0,-.24,0);arm.add(sleeve);const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.067,.34,5,10),skin);fore.position.set(0,-.62,.015);arm.add(fore);cylinder(arm,.075,.075,.025,m.gold,0,-.45,0,16);sphere(arm,.07,skin,0,-.83,.02);arms.push(arm)}
+// detailed dupatta drape: pleated cloth mesh with embroidered borders
+const dupattaMat=new THREE.MeshStandardMaterial({color:isOwner?0xd8bd7d:0xd7c29a,roughness:.42,metalness:.06,side:THREE.DoubleSide});
+const dv=[],di=[],cols=14,rows=30;for(let y=0;y<=rows;y++){const v=y/rows;for(let j=0;j<=cols;j++){const u=j/cols;const x=-.32+u*.72;const yy=2.04-v*1.45;const z=-.08+Math.sin(u*Math.PI*2)*.08+Math.sin(v*10+u*18)*.018;dv.push(x,yy,z)}}for(let y=0;y<rows;y++)for(let j=0;j<cols;j++){const a=y*(cols+1)+j,b=a+cols+1;di.push(a,b,a+1,b,b+1,a+1)}const dg=new THREE.BufferGeometry();dg.setAttribute("position",new THREE.Float32BufferAttribute(dv,3));dg.setIndex(di);dg.computeVertexNormals();const dupatta=new THREE.Mesh(dg,dupattaMat);dupatta.position.x=.04;dupatta.castShadow=true;rig.add(dupatta);
+for(let edge of [0,1]){const pts=[];for(let j=0;j<=20;j++){const u=j/20;pts.push([-.28+u*.72,2.04-1.45*(edge?1:0)+Math.sin(u*Math.PI*2)*.08,-.04+Math.sin(u*18)*.018])}tube(rig,pts,.014,m.gold,32)}
+// kurti embroidery: placket buttons, neckline and hem piping
+tube(rig,[[-.1,1.96,.2],[0,2.01,.22],[.1,1.96,.2]],.012,m.gold,16);
+for(let i=0;i<5;i++)sphere(rig,.014,m.gold,0,1.83-i*.13,.23);
+tube(rig,[[-.32,.84,.03],[-.2,.81,.18],[0,.8,.2],[.2,.81,.18],[.32,.84,.03]],.012,m.gold,24);
+const bag=new THREE.Group();rig.add(bag);if(!isOwner){const purse=box(bag,.3,.36,.14,mat(0x4a3022,.6),.43,1.03,.02);tube(bag,[[.3,1.35,.04],[.52,1.57,.04],[.62,1.35,.04]],.018,m.gold,18)}
+return {root,rig,arms,legs:pelvis.userData.legs,dupatta}}
+const hero=createPerson(false),owner=createPerson(true);scene.add(hero.root,owner.root);
+// mannequin and owner positions / camera state
+let activeZone="street",cameraReady=false,look=V(0,1,0),cameraVelocity=V(0,0,0),lastTime=0;
+function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener("resize",resize);resize();
+window.SRIJ3D={update(data){const dt=Math.min(clock.getDelta(),.05),time=clock.elapsedTime;if(data.zone!==activeZone){activeZone=data.zone;street.visible=activeZone==="street";shop.visible=activeZone==="interior";scene.background.set(activeZone==="street"?0x202b38:0x2b2119);scene.fog.color.copy(scene.background);scene.fog.density=activeZone==="street"?.0065:.012;cameraReady=false}
+const p=data.player,x=(p.x-.5)*18,z=(p.y-.5)*13,dir=V(Math.cos(p.angle),0,Math.sin(p.angle));hero.root.position.set(x,0,z);hero.root.rotation.y=Math.atan2(dir.x,dir.z);
+owner.root.position.set((.82-.5)*18,0,(.12-.5)*13);owner.root.rotation.y=Math.PI;
+const gait=p.isMoving?Math.sin(time*9)*.58:Math.sin(time*1.2)*.025;
+hero.legs[0].rotation.x=gait;hero.legs[1].rotation.x=-gait;hero.arms[0].rotation.x=-gait*.7;hero.arms[1].rotation.x=gait*.7;hero.rig.position.y=p.isMoving?Math.abs(Math.sin(time*9))*.035:Math.sin(time*1.3)*.012;
+hero.dupatta.rotation.z=p.isMoving?Math.sin(time*8)*.025:Math.sin(time*1.4)*.008;
+owner.arms[0].rotation.x=-.18+Math.sin(time*1.5)*.09;owner.arms[1].rotation.x=.25+Math.sin(time*1.2)*.12;owner.rig.position.y=Math.sin(time*1.1)*.012;
+for(let i=0;i<plants.length;i++)plants[i].rotation.z=Math.sin(time*.7+i)*.035;
+const target=V(x,1.55,z).add(dir.clone().multiplyScalar(2.1));
+const shoulder=V(-.15,0,0).applyAxisAngle(V(0,1,0),Math.atan2(dir.x,dir.z));
+const goal=V(x-dir.x*5.5+shoulder.x,3.15,z-dir.z*5.5+shoulder.z);
+if(!cameraReady){camera.position.copy(goal);look.copy(target);cameraReady=true}
+const smooth=1-Math.exp(-dt*3.8);camera.position.lerp(goal,smooth);look.lerp(target,1-Math.exp(-dt*4.8));camera.lookAt(look);
+camera.fov=activeZone==="interior"?54:51;camera.updateProjectionMatrix();
+renderer.render(scene,camera)}};
 street.visible=true;shop.visible=false;
-window.SRIJ3D.update({zone:"street",player:{x:.62,y:.84,angle:-Math.PI/2,isMoving:false},nearbyItem:null,nearbyOwner:false});
+window.SRIJ3D.update({zone:"street",player:{x:.62,y:.84,angle:-Math.PI/2,isMoving:false}});
 })();
 </script></body>
 </html>

@@ -1045,7 +1045,7 @@
           }
         });
 
-        const ownerDistance = Math.hypot(state.player.x - 0.82, state.player.y - 0.40);
+        const ownerDistance = Math.hypot(state.player.x - 0.82, state.player.y - 0.12);
         const wasNearOwner = state.nearbyOwner;
         state.nearbyOwner = ownerDistance < 0.17;
         document.getElementById("owner-interact-hint").classList.toggle("show", state.nearbyOwner);
@@ -2011,7 +2011,7 @@ scene.add(new THREE.HemisphereLight(0xe4ecff,0x493626,1.7));let sun=new THREE.Di
 // Procedural animated character rigs. Hair length and cloth silhouette are deliberately emphasized from the rear camera.
 function person(owner){let root=new THREE.Group(),body=new THREE.Group();root.add(body);let skin=owner?mat.skin:M(0xb77c5c),cloth=owner?mat.red:mat.teal,lower=owner?mat.sariGold:mat.dark;
 let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,6,16),cloth);torso.position.y=1.45;torso.castShadow=true;body.add(torso);
-let skirt=new THREE.Mesh(new THREE.ConeGeometry(owner?.49:.38,1.05,28,1,true),lower);skirt.position.y=.8;skirt.castShadow=true;body.add(skirt);
+let skirt=new THREE.Mesh(new THREE.ConeGeometry(owner ? .49 : .38,1.05,28,1,true),lower);skirt.position.y=.8;skirt.castShadow=true;body.add(skirt);
 addCyl(body,.09,.1,.18,skin,0,2,0,16);ball(body,.22,skin,0,2.25,0,.84,1.1,.85);ball(body,.24,mat.hair,0,2.37,-.04,.96,.72,.94);
 for(let i=0;i<11;i++){let strand=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.78+(i%3)*.15,4,8),mat.hair);strand.position.set((i-5)*.05,1.82,-.2);strand.rotation.z=(i-5)*-.035;strand.castShadow=true;body.add(strand)}
 ball(body,.025,M(0x231815),-.08,2.29,.18);ball(body,.025,M(0x231815),.08,2.29,.18);ball(body,.025,owner?mat.gold:mat.gold,0,2.43,.19);
@@ -2023,9 +2023,9 @@ let hero=person(false),owner=person(true);scene.add(hero,owner);let purse=addBox
 // Camera follows behind and slightly above the character with gentle cinematic lag.
 let active="street",ready=false,last=clock.getElapsedTime(),look=V(0,1,0);
 function resize(){let w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}window.addEventListener("resize",resize);resize();
-window.SRIJ3D={update(data){let dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;if(data.zone!==active){active=data.zone;street.visible=active==="street";shop.visible=active==="interior";scene.background.set(active==="street"?0x202b38:0x2c241e);scene.fog.color.copy(scene.background);scene.fog.density=active==="street"?.009:.016;ready=false}
+window.SRIJ3D={update(data){let dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;if(data.zone!==active){active=data.zone;street.visible=active==="street";shop.visible=active==="interior";scene.background.set(active==="street"?0x202b38:0x2c241e);scene.fog.color.copy(scene.background);scene.fog.density=active==="street" ? .009 : .016;ready=false}
 let p=data.player,x=(p.x-.5)*18,z=(p.y-.5)*13,dir=V(Math.sin(p.angle),0,Math.cos(p.angle));hero.position.set(x,0,z);hero.rotation.y=Math.atan2(dir.x,dir.z);
-owner.position.set((.82-.5)*18,0,(.40-.5)*13);owner.rotation.y=Math.PI;
+owner.position.set((.82-.5)*18,0,(.12-.5)*13);owner.rotation.y=Math.PI;
 let sw=p.isMoving?Math.sin(t*9)*.55:Math.sin(t*1.3)*.025;hero.userData.legs[0].rotation.x=sw;hero.userData.legs[1].rotation.x=-sw;hero.userData.arms[0].rotation.x=-sw*.7;hero.userData.arms[1].rotation.x=sw*.7;hero.userData.body.position.y=p.isMoving?Math.abs(Math.sin(t*9))*.035:Math.sin(t*1.4)*.01;
 owner.userData.arms[0].rotation.x=-.16+Math.sin(t*1.5)*.08;owner.userData.arms[1].rotation.x=.28+Math.sin(t*1.2)*.1;owner.userData.body.position.y=Math.sin(t*1.2)*.01;purse.position.y=1.05+(p.isMoving?Math.sin(t*9)*.035:0);
 let target=V(x,1.35,z).add(dir.clone().multiplyScalar(2.2)),goal=V(x-dir.x*5.8,3.55,z-dir.z*5.8);if(!ready){cam.position.copy(goal);look.copy(target);ready=true}

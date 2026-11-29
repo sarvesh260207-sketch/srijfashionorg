@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SriJ Fashion — Walkthrough</title>
+<style>
+:root{--blue:#1747b8;--gold:#f2b705;--ink:#0d1b3d;--cream:#fff4dc}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0d1b3d;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:var(--cream)}
+canvas{display:block;width:100%;height:100%}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#1c3f93,#0d1b3d 70%);text-align:center;padding:24px;transition:opacity 1s}
+#title img{width:min(420px,70vw);border-radius:14px}
+#title p{margin:0;max-width:34em;line-height:1.6;color:#e8dcc0}
+button{font:inherit;font-size:1.1rem;padding:.8em 2em;border:0;border-radius:999px;background:var(--gold);color:var(--ink);cursor:pointer;font-weight:700}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1s}
+.bar{position:absolute;left:0;right:0;height:7vh;background:#000;transition:height 1.2s}
+#top{top:0}#bot{bottom:0}
+#obj{position:absolute;left:24px;bottom:calc(7vh + 18px);background:rgba(8,16,40,.72);border-left:4px solid var(--gold);padding:10px 16px;max-width:min(380px,80vw);font-size:1rem;line-height:1.4}
+#obj small{display:block;color:#f2b705;font-size:.8rem;margin-bottom:2px}
+#keys{position:absolute;right:24px;bottom:calc(7vh + 18px);font-size:.85rem;color:#e8dcc0;text-align:right;line-height:1.6}
+#cap{position:absolute;left:0;right:0;top:50%;text-align:center;font-size:clamp(1.4rem,4vw,2.6rem);opacity:0;transition:opacity 1.2s;text-shadow:0 2px 20px #000}
+#hud a{pointer-events:auto;position:absolute;right:24px;top:calc(7vh + 14px);color:var(--cream);font-size:.9rem}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<div id="title"><img id="logoImg" alt="SriJ Fashion logo"><p>Walk the street, step through the glass door and explore the SriJ Fashion showroom in third person.</p><button id="go">Start walkthrough</button><p style="font-size:.85rem">WASD move · Shift run · Mouse look (click to capture) · Scroll zoom</p></div>
+<div id="hud"><div class="bar" id="top"></div><div class="bar" id="bot"></div><div id="cap"></div>
+<div id="obj"><small>Objective</small><span id="objt"></span></div>
+<div id="keys">WASD move<br>Shift run<br>Mouse look<br>Scroll zoom</div>
+<a href="srij_fashion_traders_interactive_3d_style_storefront_catalogue.html">Open catalogue</a></div>
+<script type="module">
+import*as THREE from"three";
+import{EffectComposer}from"three/addons/postprocessing/EffectComposer.js";
+import{RenderPass}from"three/addons/postprocessing/RenderPass.js";
+import{UnrealBloomPass}from"three/addons/postprocessing/UnrealBloomPass.js";
+import{OutputPass}from"three/addons/postprocessing/OutputPass.js";
+import{RoomEnvironment}from"three/addons/environments/RoomEnvironment.js";
+
+const $=id=>document.getElementById(id),R=Math.random;
+const renderer=new THREE.WebGLRenderer({canvas:$("c"),antialias:true,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4ec);scene.fog=new THREE.Fog(0x9cc4ec,40,140);
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
+const camera=new THREE.PerspectiveCamera(60,1,.05,300);
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.35,.6,.9);composer.addPass(bloom);composer.addPass(new OutputPass());
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}addEventListener("resize",resize);resize();
+
+/* ---------- textures ---------- */
+function cv(w,h,f){const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+function logo(ctx,w,h,bg){if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)}ctx.save();ctx.translate(w*.08,h*.1);const s=h*.8;ctx.scale(s/100,s/100);
+ctx.strokeStyle="#1747b8";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(48,32);ctx.lineTo(48,16);ctx.arc(54,10,7,Math.PI,Math.PI*2.1);ctx.stroke();
+ctx.beginPath();ctx.moveTo(30,32);ctx.lineTo(70,32);ctx.stroke();ctx.beginPath();ctx.moveTo(60,32);ctx.lineTo(60,70);ctx.quadraticCurveTo(60,92,36,92);ctx.quadraticCurveTo(18,92,18,76);ctx.stroke();
+ctx.fillStyle="#f2b705";ctx.beginPath();ctx.moveTo(14,44);ctx.bezierCurveTo(30,36,58,52,66,62);ctx.bezierCurveTo(74,76,64,92,42,98);ctx.bezierCurveTo(60,80,40,66,22,60);ctx.bezierCurveTo(12,56,8,50,14,44);ctx.fill();ctx.restore();
+ctx.fillStyle="#1747b8";ctx.textBaseline="alphabetic";ctx.font=`bold ${h*.3}px Georgia`;ctx.fillText("SriJ",w*.34,h*.43);ctx.fillText("Fashion",w*.34,h*.76);
+ctx.font=`italic ${h*.075}px Georgia`;ctx.fillText("Designing Dreams, Stitching Perfection",w*.08,h*.97)}
+const logoTex=bg=>cv(1024,512,(c,w,h)=>logo(c,w,h,bg));
+$("logoImg").src=(()=>{const c=document.createElement("canvas");c.width=1024;c.height=512;logo(c.getContext("2d"),1024,512,"#fff4dc");return c.toDataURL()})();
+const plankTex=cv(512,512,(c,w,h)=>{for(let i=0;i<8;i++){const y=i*h/8,l=38+R()*8;c.fillStyle=`hsl(14,48%,${l}%)`;c.fillRect(0,y,w,h/8);for(let k=0;k<60;k++){c.fillStyle=`hsla(10,40%,${25+R()*20}%,.18)`;c.fillRect(R()*w,y+R()*h/8,40+R()*120,1)}c.fillStyle="rgba(0,0,0,.35)";c.fillRect(0,y,w,2);c.fillRect(((i*173)%w),y,2,h/8)}});
+plankTex.wrapS=plankTex.wrapT=THREE.RepeatWrapping;plankTex.repeat.set(5,6);
+const tileTex=cv(256,256,(c,w,h)=>{c.fillStyle="#f4f1ee";c.fillRect(0,0,w,h);c.strokeStyle="#c9c4be";c.lineWidth=4;c.strokeRect(0,0,w,h);for(let i=0;i<500;i++){c.fillStyle=`rgba(120,110,100,${R()*.05})`;c.fillRect(R()*w,R()*h,2,2)}});
+tileTex.wrapS=tileTex.wrapT=THREE.RepeatWrapping;tileTex.repeat.set(10,13);
+const damask=cv(512,512,(c,w,h)=>{c.fillStyle="#f1d9b6";c.fillRect(0,0,w,h);c.fillStyle="rgba(214,170,120,.5)";for(let y=0;y<8;y++)for(let x=0;x<8;x++){c.beginPath();c.ellipse(x*64+32+(y%2)*32,y*64+32,10,22,0,0,7);c.fill();c.beginPath();c.arc(x*64+32+(y%2)*32,y*64+32,6,0,7);c.fill()}});
+damask.wrapS=damask.wrapT=THREE.RepeatWrapping;damask.repeat.set(3,2);
+const jali=cv(256,256,(c,w,h)=>{c.fillStyle="#b9a05a";c.fillRect(0,0,w,h);c.fillStyle="#f6f1e6";for(let i=0;i<3;i++){c.beginPath();c.ellipse(60+i*70,128,16,50,0,0,7);c.fill();c.beginPath();c.ellipse(60+i*70,128,50,10,0,0,7);c.fill()}});
+const checker=cv(256,256,(c,w,h)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){c.fillStyle=(i+j)%2?"#f08c14":"#3b3b3f";c.fillRect(i*64,j*64,64,64)}});checker.wrapS=checker.wrapT=THREE.RepeatWrapping;checker.repeat.set(2,1.2);
+
+/* ---------- materials & helpers ---------- */
+const M=(c,r=.6,m=0,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o});
+const mat={white:M(0xf3f1ee,.7),black:M(0x1b1c20,.45,.6),blue:M(0x1747b8,.35,.1),gold:M(0xc9a24a,.3,.8),glass:new THREE.MeshPhysicalMaterial({color:0xcfe6f5,roughness:.05,transmission:.9,thickness:.05,transparent:true,opacity:.25,ior:1.4}),asphalt:M(0x2b2d31,.95),pave:M(0x8d8a84,.9)};
+const root=new THREE.Group();scene.add(root);const blockers=[],cols=[];
+function box(w,h,d,m,x,y,z,{block=false,col=false,shadow=true}={}){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;root.add(o);if(block)blockers.push(o);if(col)cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);return o}
+function plane(w,h,m,x,y,z,rx=0,ry=0,block=true){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;root.add(o);if(block)blockers.push(o);return o}
+
+/* ---------- shop shell (x ±6, z -8..8, h 3.2) ---------- */
+const H=3.2,wallM=M(0xf5f3ef,.85);
+plane(12,16,M(0xffffff,.55,0,{map:plankTex,envMapIntensity:.7}),0,0,0,-Math.PI/2);
+plane(12,16,M(0xffffff,.9,0,{map:tileTex}),0,H,0,Math.PI/2);
+plane(12,H,wallM,0,H/2,-8);plane(16,H,wallM,-6,H/2,0,0,Math.PI/2);plane(16,H,wallM,6,H/2,0,0,-Math.PI/2);
+// front wall with door opening |x|<1.3
+for(const s of[-1,1]){plane(4.7,H,wallM,s*3.65,H/2,8,0,Math.PI);cols.push([s*1.3-(s>0?0:4.7),s*1.3+(s>0?4.7:0),7.9,8.1])}
+plane(2.6,H-2.4,wallM,0,2.4+(H-2.4)/2,8,0,Math.PI);
+for(const s of[-1,1]){box(.06,2.4,.06,mat.black,s*1.3,1.2,8);}
+box(2.6,.06,.06,mat.black,0,2.4,8);box(.04,2.4,.04,mat.black,0,1.2,8);
+for(const s of[-1,1]){const g=plane(1.25,2.35,mat.glass,s*.65,1.2,8,0,0,false);g.castShadow=false}
+// feature wall (damask + wood slats + logo) on back wall
+plane(4.8,H,M(0xffffff,.8,0,{map:damask}),0,H/2,-7.97);
+for(const s of[-1,1])for(let i=0;i<6;i++)box(.08,H,.1,M(0x7a3a1a,.5),s*(2.55+i*.1),H/2,-7.9);
+const lg=plane(3.6,1.8,new THREE.MeshStandardMaterial({map:logoTex(null),transparent:true,roughness:.4}),0,1.9,-7.9);
+const spot=new THREE.SpotLight(0xfff0d0,60,9,.6,.6);spot.position.set(0,H-.1,-5);spot.target.position.set(0,1.9,-8);root.add(spot,spot.target);
+// carpet
+plane(4.8,3,M(0xffffff,.95,0,{map:checker}),0,.01,-6.2,-Math.PI/2,0,false);
+
+/* ---------- ceiling lights & fans ---------- */
+const lightMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:3});
+for(let x=-4.5;x<=4.5;x+=3)for(let z=-6;z<=6;z+=3)plane(1.1,1.1,lightMat,x,H-.01,z,Math.PI/2,0,false);
+const fans=[];for(const[x,z]of[[-3,-3],[3,-3],[-3,4],[3,4]]){const g=new THREE.Group();g.position.set(x,H-.35,z);root.add(g);const rod=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.35),mat.white);rod.position.y=.17;g.add(rod);const b=new THREE.Group();g.add(b);for(let i=0;i<3;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.65,.015,.12),mat.white);bl.position.x=.4;const p=new THREE.Group();p.rotation.y=i*Math.PI*2/3;p.add(bl);b.add(p)}b.add(new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.08),mat.white));fans.push(b)}
+for(const[x,z,ry]of[[-3,-7.7,0],[5.7,2,-Math.PI/2]])box(1.1,.3,.2,mat.white,x,2.8,z);
+// fill lights
+for(const[x,z]of[[-3,-3],[3,-3],[0,3]]){const p=new THREE.PointLight(0xfff1dd,14,11,1.6);p.position.set(x,H-.5,z);root.add(p)}
+scene.add(new THREE.HemisphereLight(0xdfeaff,0x7a5a3a,.5));
+const sun=new THREE.DirectionalLight(0xffe2b0,2.6);sun.position.set(14,18,26);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:70});sun.shadow.bias=-.0004;scene.add(sun);
+
+/* ---------- saree shelving ---------- */
+const pal=[0xe8b923,0xd9304f,0x2a9d8f,0x6a2c91,0x1747b8,0xf08c14,0x38a169,0xc2185b,0xf4a6c0,0x0f766e,0x9c1c2c,0x3949ab,0xe7d28b,0xb4452c];
+const stackM=[],stackC=[];
+function shelfUnit(cx,cz,w,ry){const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=ry;root.add(g);const hh=2.3,d=.45;
+for(const s of[-1,1])for(const z of[-1,1]){const u=new THREE.Mesh(new THREE.BoxGeometry(.04,hh,.04),mat.black);u.position.set(s*w/2,hh/2,z*d/2);g.add(u)}
+for(let l=0;l<5;l++){const y=.12+l*.5;const sh=new THREE.Mesh(new THREE.BoxGeometry(w,.03,d),mat.black);sh.position.y=y;sh.receiveShadow=true;g.add(sh);
+if(l<4){let x=-w/2+.08;while(x<w/2-.25){const sw=.16+R()*.16,sh2=.2+R()*.2,col=new THREE.Color(pal[(R()*pal.length)|0]);const m=new THREE.Matrix4().compose(new THREE.Vector3(x+sw/2,y+.015+sh2/2,0),new THREE.Quaternion(),new THREE.Vector3(sw*.95,sh2,d*.9));m.premultiply(new THREE.Matrix4().compose(g.position,new THREE.Quaternion().setFromEuler(g.rotation),new THREE.Vector3(1,1,1)));stackM.push(m);stackC.push(col);x+=sw}}}
+const ex=Math.abs(Math.cos(ry))>.5?[w/2+.05,d/2+.05]:[d/2+.05,w/2+.05];cols.push([cx-ex[0],cx+ex[0],cz-ex[1],cz+ex[1]])}
+shelfUnit(-4.2,-7.7,3.6,0);shelfUnit(4.2,-7.7,3.6,0);
+for(const z of[-5,-1.5,2])shelfUnit(-5.75,z,3,Math.PI/2),shelfUnit(5.75,z,3,-Math.PI/2);
+const inst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),M(0xffffff,.55,0,{sheen:1}),stackM.length);inst.castShadow=true;inst.receiveShadow=true;stackM.forEach((m,i)=>{inst.setMatrixAt(i,m);inst.setColorAt(i,stackC[i])});root.add(inst);
+
+/* ---------- counters, rolling rack, window ---------- */
+const jaliM=M(0xffffff,.5,.2,{map:jali});
+for(const x of[-2.6,0,2.6]){box(1.5,.95,.6,mat.white,x,.475,-3.5,{col:true});plane(1.2,.7,jaliM,x,.5,-3.19,0,0,false)}
+box(1,.95,1,mat.white,3.6,.475,3,{col:true});box(1,.95,1,mat.white,3.6,.475,4.6,{col:true});
+box(.55,2.2,1.9,mat.blue,-2.5,1.1,1.5,{col:true});
+const qr=new THREE.Mesh(new THREE.PlaneGeometry(.3,.38),M(0xffffff,.5));qr.position.set(-2.77,1.5,1.5);qr.rotation.y=-Math.PI/2;root.add(qr);
+for(let l=0;l<6;l++)box(.05,.3,1.7,M(pal[l*2%pal.length],.5),-2.2,.4+l*.32,1.5);
+box(.9,.7,.04,M(0xdce9f2,.1,.1),-5.95,1.9,6.5,{shadow:false});
+
+/* ---------- street & facade ---------- */
+plane(60,60,mat.asphalt,0,-.01,38,-Math.PI/2,0,false);plane(60,5,mat.pave,0,0,10.5,-Math.PI/2,0,false);
+for(let i=-6;i<=6;i++)plane(.15,2,M(0xeeeeee,.8),i*4,.0,26,-Math.PI/2,0,false);
+box(12,2,.3,M(0xe9e4da,.8),0,H+1,8.15,{block:true});
+const sign=plane(7,1.55,new THREE.MeshStandardMaterial({map:logoTex("#fff4dc"),roughness:.5}),0,H+.55,8.32,0,0,false);
+const bm=[0xd8c3a5,0xb9d0e0,0xe2b6a0,0xc9d6b5];
+for(const[x,w,h]of[[-13,6,9],[-20,6,12],[13,6,10],[20,6,8],[-12,5,6]])box(w,h,8,M(bm[(Math.abs(x)|0)%4],.9),x,h/2,5,{block:true});
+for(const x of[-9,9,-30,30])box(8,7,10,M(bm[(Math.abs(x)|0)%4],.9),x,3.5,-24);
+for(const x of[-8,8,-16,16]){box(.1,4,.1,mat.black,x,2,16);const l=new THREE.PointLight(0xffd9a0,6,12);l.position.set(x,3.9,16);root.add(l);box(.5,.1,.2,lightMat,x,4,16)}
+// scooters
+for(const[x,z,c]of[[-5,13,0xd9304f],[6,14,0x2a9d8f]]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=.3;root.add(g);const b=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.8,6,12),M(c,.3,.3));b.rotation.x=Math.PI/2;b.position.y=.7;g.add(b);for(const q of[-.6,.6]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.12,16),mat.black);w.rotation.z=Math.PI/2;w.position.set(0,.3,q);g.add(w)}cols.push([x-.5,x+.5,z-.9,z+.9])}
+
+/* ---------- player (blue kurta, dupatta, churidar, long dark hair — from reference sheet) ---------- */
+const skin=M(0xc99572,.55),blueK=M(0x1c2fb0,.65,0,{side:THREE.DoubleSide}),trim=M(0xc9a24a,.35,.7),hair=M(0x1a100c,.5);
+const player=new THREE.Group(),rig=new THREE.Group();player.add(rig);scene.add(player);
+const add=(p,g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.09,.86,0);rig.add(p);add(p,new THREE.CylinderGeometry(.065,.045,.82,12),blueK,0,-.41,0);add(p,new THREE.BoxGeometry(.09,.05,.2),M(0xe3d3b0,.5),0,-.84,.04);return p});
+add(rig,new THREE.CylinderGeometry(.16,.27,.62,24,1,true),blueK,0,.98,0);
+add(rig,new THREE.CylinderGeometry(.27,.27,.04,24,1,true),trim,0,.67,0);
+add(rig,new THREE.CylinderGeometry(.17,.14,.38,20),blueK,0,1.4,0);
+add(rig,new THREE.TorusGeometry(.12,.012,6,20,Math.PI),trim,0,1.55,.06).rotation.x=Math.PI*.5;
+add(rig,new THREE.CylinderGeometry(.05,.05,.1,10),skin,0,1.65,0);
+const head=new THREE.Group();head.position.y=1.73;rig.add(head);add(head,new THREE.SphereGeometry(.105,24,18),skin,0,0,0).scale.set(.92,1.08,1);
+add(head,new THREE.SphereGeometry(.112,24,18),hair,0,.02,-.02).scale.set(.95,1,.95);
+add(head,new THREE.CylinderGeometry(.1,.07,.62,12),hair,0,-.28,-.1);
+const arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.2,1.55,0);rig.add(p);add(p,new THREE.CylinderGeometry(.045,.038,.48,10),blueK,0,-.24,0);add(p,new THREE.CylinderGeometry(.036,.03,.28,10),skin,0,-.58,0);return p});
+const dup=new THREE.Mesh(new THREE.PlaneGeometry(.38,1.15,3,10),M(0x3047c9,.5,0,{side:THREE.DoubleSide,transparent:true,opacity:.7}));dup.position.set(.16,1.0,.15);dup.rotation.set(.05,.1,-.12);dup.castShadow=true;rig.add(dup);
+player.position.set(0,0,17);let heading=Math.PI,speed=0,walkT=0;
+rig.scale.setScalar(1.0);
+
+/* ---------- controls & camera ---------- */
+const keys={};addEventListener("keydown",e=>keys[e.code]=true);addEventListener("keyup",e=>keys[e.code]=false);
+let yaw=0,pitch=.22,dist=3.6,tdist=3.6,state="title",cine=0;
+$("c").addEventListener("click",()=>{if(state==="play")$("c").requestPointerLock?.()});
+addEventListener("mousemove",e=>{if(state!=="play")return;if(document.pointerLockElement||e.buttons){yaw-=e.movementX*.0028;pitch=THREE.MathUtils.clamp(pitch+e.movementY*.0028,-.5,1.2)}});
+addEventListener("wheel",e=>{tdist=THREE.MathUtils.clamp(tdist+e.deltaY*.003,1.6,7)},{passive:true});
+const ray=new THREE.Raycaster();
+function collide(p){const r=.3;for(const[a,b,c,d]of cols){const nx=Math.max(a,Math.min(p.x,b)),nz=Math.max(c,Math.min(p.z,d)),dx=p.x-nx,dz=p.z-nz,l=Math.hypot(dx,dz);if(l<r){if(l>1e-4){p.x+=dx/l*(r-l);p.z+=dz/l*(r-l)}else p.x+=r}}
+if(p.z<7.6){p.x=THREE.MathUtils.clamp(p.x,-5.7,5.7);p.z=Math.max(p.z,-7.6)}
+else if(p.z<8.4){p.x=THREE.MathUtils.clamp(p.x,-1.0,1.0)}
+p.x=THREE.MathUtils.clamp(p.x,-26,26);p.z=Math.min(p.z,34)}
+
+/* ---------- cinematic + objective flow ---------- */
+const obj=t=>$("objt").textContent=t,cap=(t)=>{$("cap").textContent=t;$("cap").style.opacity=1;setTimeout(()=>$("cap").style.opacity=0,3800)};
+$("go").onclick=()=>{$("title").style.opacity=0;setTimeout(()=>$("title").style.display="none",1000);$("hud").style.opacity=1;state="cine";cine=0;cap("SriJ Fashion");obj("Enjoy the arrival…")};
+const ease=t=>t*t*(3-2*t);let inside=false,sawLogo=false;
+const tmp=new THREE.Vector3();
+function placeCamera(dt){
+ const head=tmp.copy(player.position).add(new THREE.Vector3(0,1.55,0));
+ const off=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+ dist+=(tdist-dist)*Math.min(1,dt*6);let d=dist;
+ ray.set(head,off);ray.far=d+.3;const hit=ray.intersectObjects(blockers,false)[0];if(hit)d=Math.max(.5,hit.distance-.25);
+ const want=head.clone().addScaledVector(off,d);camera.position.lerp(want,Math.min(1,dt*14));camera.lookAt(head.x,head.y-.1,head.z)}
+
+let last=performance.now();
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;
+ fans.forEach(f=>f.rotation.y+=dt*6);
+ if(state==="title"){camera.position.set(6,2.4,24);camera.lookAt(0,3.4,8)}
+ else if(state==="cine"){cine+=dt;const t=Math.min(1,cine/7),e=ease(t);camera.position.set(THREE.MathUtils.lerp(7,1.2,e),THREE.MathUtils.lerp(2.2,1.7,e),THREE.MathUtils.lerp(24,14,e));camera.lookAt(THREE.MathUtils.lerp(0,0,e),THREE.MathUtils.lerp(3.6,2.2,e),8);
+  if(t>=1){state="play";yaw=0;pitch=.2;obj("Walk to the glass door and step inside SriJ Fashion. (Click the screen to look around.)");$("keys").style.display="block"}}
+ else{
+  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  const run=keys.ShiftLeft||keys.ShiftRight,tgt=(f||s)?(run?4.6:2.1):0;speed+=(tgt-speed)*Math.min(1,dt*9);
+  if(f||s){   // camera sits behind at +offset(yaw); forward = -offset
+   const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),rgt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const mv=fwd.multiplyScalar(f).add(rgt.multiplyScalar(s)).normalize();
+   const target=Math.atan2(mv.x,mv.z);let dA=target-heading;dA=Math.atan2(Math.sin(dA),Math.cos(dA));heading+=dA*Math.min(1,dt*10);
+   player.position.addScaledVector(mv,speed*dt);collide(player.position)}
+  player.rotation.y=heading;walkT+=dt*speed*2.4;const k=Math.min(1,speed/2);
+  legs[0].rotation.x=Math.sin(walkT)*.7*k;legs[1].rotation.x=-Math.sin(walkT)*.7*k;arms[0].rotation.x=-Math.sin(walkT)*.55*k;arms[1].rotation.x=Math.sin(walkT)*.55*k;
+  rig.position.y=Math.abs(Math.sin(walkT))*.025*k+Math.sin(now/900)*.004*(1-k);dup.rotation.x=.05+Math.sin(walkT*.5)*.08*k;head.rotation.y=Math.sin(now/2600)*.05*(1-k);
+  if(!inside&&player.position.z<7.2){inside=true;obj("Browse the saree wall and the counters. Look at the feature wall for the SriJ Fashion logo.");cap("Welcome to SriJ Fashion")}
+  if(inside&&!sawLogo&&player.position.z<-2){sawLogo=true;cap("Designing Dreams, Stitching Perfection");obj("Free roam: walk between shelves and counters. Step outside to see the storefront again.")}
+  placeCamera(dt)}
+ composer.render()}
+requestAnimationFrame(tick);
+</script></body></html>

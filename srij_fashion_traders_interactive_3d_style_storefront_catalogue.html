@@ -955,7 +955,7 @@
     // 6. PHYSICS UPDATE LOOP (MOVEMENT, COLLISIONS & PROXIMITY DETECTION)
     // ==========================================================================
     function updateSimulation() {
-      if (state.transitioning) return;
+      if (state.transitioning || document.getElementById("owner-story-overlay").classList.contains("open")) return;
 
       let vx = 0;
       let vy = 0;
@@ -1278,7 +1278,7 @@
       ctx.fillStyle = "rgba(10, 17, 32, 0.85)";
       ctx.strokeStyle = "#F2B705";
       ctx.lineWidth = 1.5;
-      roundRect(ctx, doorX - 88, doorY - 46, 176, 24, 12);
+      roundRect(ctx,ctx, doorX - 88, doorY - 46, 176, 24, 12);
       ctx.fill();
       ctx.stroke();
 
@@ -1313,13 +1313,13 @@
       floorGrad.addColorStop(0.5, "#262220");
       floorGrad.addColorStop(1, "#1A1817");
       ctx.fillStyle = floorGrad;
-      roundRect(ctx, padX, padY, roomW, roomH, 28);
+      roundRect(ctx,ctx, padX, padY, roomW, roomH, 28);
       ctx.fill();
 
       // Subtle architectural floor tiles
       ctx.save();
       ctx.beginPath();
-      roundRect(ctx, padX, padY, roomW, roomH, 28);
+      roundRect(ctx,ctx, padX, padY, roomW, roomH, 28);
       ctx.clip();
 
       ctx.strokeStyle = "rgba(242, 183, 5, 0.07)";
@@ -1367,7 +1367,7 @@
       const counterY = padY + wallH + 12;
 
       ctx.fillStyle = "#0B4DA2";
-      roundRect(ctx, counterX, counterY, counterW, counterH, 10);
+      roundRect(ctx,ctx, counterX, counterY, counterW, counterH, 10);
       ctx.fill();
       ctx.fillStyle = "#F8FAFC";
       ctx.fillRect(counterX + 6, counterY + 14, counterW - 12, 8);
@@ -1382,7 +1382,7 @@
       const matX = padX + roomW * 0.5 - matW * 0.5;
       const matY = padY + roomH - matH - 6;
       ctx.fillStyle = "#15803D";
-      roundRect(ctx, matX, matY, matW, matH, 6);
+      roundRect(ctx,ctx, matX, matY, matW, matH, 6);
       ctx.fill();
       ctx.strokeStyle = "#F2B705";
       ctx.lineWidth = 1.5;
@@ -1396,7 +1396,7 @@
       // Showroom Outer Gold Border
       ctx.strokeStyle = "rgba(242, 183, 5, 0.45)";
       ctx.lineWidth = 2.5;
-      roundRect(ctx, padX, padY, roomW, roomH, 28);
+      roundRect(ctx,ctx, padX, padY, roomW, roomH, 28);
       ctx.stroke();
 
       // Photoreal-inspired temporary boutique dressing: wall niches, warm spots, fabric rails and mirror.
@@ -1474,7 +1474,7 @@
       // Category Label Pill below Pedestal
       const label = item.category.split(" ")[0].toUpperCase();
       ctx.fillStyle = isNearby ? "#F2B705" : "rgba(10, 17, 32, 0.86)";
-      roundRect(ctx, x - 44, y + 26, 88, 18, 9);
+      roundRect(ctx,ctx, x - 44, y + 26, 88, 18, 9);
       ctx.fill();
 
       ctx.fillStyle = isNearby ? "#072A5E" : "#F8FAFC";
@@ -1488,7 +1488,7 @@
         ctx.fillStyle = "#072A5E";
         ctx.strokeStyle = "#F2B705";
         ctx.lineWidth = 1.5;
-        roundRect(ctx, x - 48, y - 50 + bob, 96, 20, 10);
+        roundRect(ctx,ctx, x - 48, y - 50 + bob, 96, 20, 10);
         ctx.fill();
         ctx.stroke();
 
@@ -1525,19 +1525,19 @@
       }
       // Left-side folded textile shelves
       const sx=x+w*.035, sy=y+h*.39, sw=w*.17;
-      ctx.fillStyle="#241b19"; roundRect(ctx,sx,sy,sw,h*.30,8);ctx.fill();
+      ctx.fillStyle="#241b19"; roundRect(ctx,ctx,sx,sy,sw,h*.30,8);ctx.fill();
       for(let r=0;r<4;r++){
         const yy=sy+13+r*(h*.064);
         ctx.fillStyle="#8b5e45";ctx.fillRect(sx+7,yy,sw-14,5);
         for(let j=0;j<4;j++){
           const colors=["#b3263c","#d5ad55","#1b5790","#e8d7bd","#6c2852"];
           ctx.fillStyle=colors[(r+j)%colors.length];
-          roundRect(ctx,sx+10+j*(sw-25)/4,yy-13,(sw-32)/4,12,3);ctx.fill();
+          roundRect(ctx,ctx,sx+10+j*(sw-25)/4,yy-13,(sw-32)/4,12,3);ctx.fill();
         }
       }
       // Right-side hanging saree rail with individual draped fabrics
       const rx=x+w*.77, ry=y+h*.29, rw=w*.18;
-      ctx.fillStyle="#b68a4d";roundRect(ctx,rx,ry,rw,5,3);ctx.fill();
+      ctx.fillStyle="#b68a4d";roundRect(ctx,ctx,rx,ry,rw,5,3);ctx.fill();
       for(let j=0;j<5;j++){
         const colors=["#8f1832","#d0a13a","#173f79","#6b2857","#e4d0a4"];
         const fx=rx+8+j*(rw-22)/5;
@@ -1545,9 +1545,9 @@
         ctx.strokeStyle="rgba(255,220,142,.75)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx+17,ry+9);ctx.lineTo(fx+18,ry+66);ctx.stroke();
       }
       // Full-length mirror at right rear
-      ctx.fillStyle="#b38a4e";roundRect(ctx,x+w*.70,y+h*.18,w*.075,h*.25,8);ctx.fill();
+      ctx.fillStyle="#b38a4e";roundRect(ctx,ctx,x+w*.70,y+h*.18,w*.075,h*.25,8);ctx.fill();
       const mg=ctx.createLinearGradient(x+w*.71,0,x+w*.77,0);mg.addColorStop(0,"#263d50");mg.addColorStop(.5,"#b7c4c8");mg.addColorStop(1,"#344a59");
-      ctx.fillStyle=mg;roundRect(ctx,x+w*.707,y+h*.19,w*.061,h*.23,5);ctx.fill();
+      ctx.fillStyle=mg;roundRect(ctx,ctx,x+w*.707,y+h*.19,w*.061,h*.23,5);ctx.fill();
       // Rug under central styling island
       ctx.fillStyle="rgba(148,91,47,.20)";ctx.beginPath();ctx.ellipse(x+w*.50,y+h*.69,w*.22,h*.085,0,0,Math.PI*2);ctx.fill();
       ctx.restore();
@@ -1561,11 +1561,11 @@
       ctx.strokeStyle="rgba(242,183,5,.42)";ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(0,2,19,6,0,0,Math.PI*2);ctx.stroke();
       ctx.translate(0,-bob);
       // legs and footwear
-      ctx.fillStyle="#a96f50";roundRect(ctx,-8,-27+swing*.25,6,24,3);ctx.fill();roundRect(ctx,3,-27-swing*.25,6,24,3);ctx.fill();
-      ctx.fillStyle="#d7b16c";roundRect(ctx,-10,-5+swing*.3,10,6,3);ctx.fill();roundRect(ctx,2,-5-swing*.3,10,6,3);ctx.fill();
+      ctx.fillStyle="#a96f50";roundRect(ctx,ctx,-8,-27+swing*.25,6,24,3);ctx.fill();roundRect(ctx,ctx,3,-27-swing*.25,6,24,3);ctx.fill();
+      ctx.fillStyle="#d7b16c";roundRect(ctx,ctx,-10,-5+swing*.3,10,6,3);ctx.fill();roundRect(ctx,ctx,2,-5-swing*.3,10,6,3);ctx.fill();
       // flowing kurta for player; red blouse and gold sari for founder
       if(owner){
-        ctx.fillStyle="#c51f32";roundRect(ctx,-17,-72,34,39,8);ctx.fill();
+        ctx.fillStyle="#c51f32";roundRect(ctx,ctx,-17,-72,34,39,8);ctx.fill();
         ctx.fillStyle="#d9bd78";ctx.beginPath();ctx.moveTo(9,-69);ctx.quadraticCurveTo(28,-45,20,-9);ctx.lineTo(6,-9);ctx.quadraticCurveTo(14,-43,2,-62);ctx.closePath();ctx.fill();
         ctx.strokeStyle="#f2d48b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(10,-65);ctx.quadraticCurveTo(23,-40,15,-13);ctx.stroke();
       } else {
@@ -1575,10 +1575,10 @@
         ctx.fillStyle="#d9c4a2";ctx.beginPath();ctx.moveTo(13,-65);ctx.quadraticCurveTo(28,-46,22,-25);ctx.lineTo(12,-27);ctx.quadraticCurveTo(18,-48,4,-63);ctx.fill();
       }
       // arms, bangles
-      ctx.fillStyle="#b87958";roundRect(ctx,-21,-67+swing*.45,7,27,4);ctx.fill();roundRect(ctx,14,-67-swing*.45,7,27,4);ctx.fill();
+      ctx.fillStyle="#b87958";roundRect(ctx,ctx,-21,-67+swing*.45,7,27,4);ctx.fill();roundRect(ctx,ctx,14,-67-swing*.45,7,27,4);ctx.fill();
       ctx.strokeStyle="#e5bf63";ctx.lineWidth=2;ctx.beginPath();ctx.arc(-17,-42+swing*.45,5,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(17,-42-swing*.45,5,0,Math.PI*2);ctx.stroke();
       // neck and face
-      ctx.fillStyle="#c98f6d";roundRect(ctx,-5,-80,10,10,3);ctx.fill();
+      ctx.fillStyle="#c98f6d";roundRect(ctx,ctx,-5,-80,10,10,3);ctx.fill();
       ctx.beginPath();ctx.ellipse(0,-91,12,15,0,0,Math.PI*2);ctx.fill();
       // long dark hair, tied back / braid
       ctx.fillStyle="#211713";ctx.beginPath();ctx.arc(0,-98,12,Math.PI,Math.PI*2);ctx.fill();
@@ -1599,7 +1599,7 @@
       // Owner is always visible at the right-hand service corner, with a subtle working animation.
       drawIndianWoman(x,y,scale,Math.sin(time*1.7)*.8,true,true);
       ctx.save();ctx.textAlign="center";
-      ctx.fillStyle="rgba(7,18,36,.9)";roundRect(ctx,x-58,y-137,116,20,10);ctx.fill();
+      ctx.fillStyle="rgba(7,18,36,.9)";roundRect(ctx,ctx,x-58,y-137,116,20,10);ctx.fill();
       ctx.strokeStyle="rgba(242,183,5,.75)";ctx.lineWidth=1;ctx.stroke();
       ctx.fillStyle="#f6d78a";ctx.font="bold 9px 'JetBrains Mono',monospace";ctx.fillText("FOUNDER • SRIJ",x,y-124);
       if(state.nearbyOwner){ctx.fillStyle="#F2B705";ctx.font="bold 10px 'JetBrains Mono',monospace";ctx.fillText("✦ MEET THE FOUNDER",x,y-151);}
@@ -1682,7 +1682,7 @@
     }
 
     // Helper for rounded rectangles on Canvas
-    function roundRect(ctx, x, y, w, h, r) {
+    function roundRect(ctx,ctx, x, y, w, h, r) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
       ctx.arcTo(x + w, y, x + w, y + h, r);

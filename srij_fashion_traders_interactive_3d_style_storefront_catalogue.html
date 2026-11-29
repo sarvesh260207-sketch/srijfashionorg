@@ -129,7 +129,7 @@
     ::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
     ::-webkit-scrollbar-thumb { background: rgba(242, 183, 5, 0.45); border-radius: 9999px; }
   </style>
-</head>
+<style id="srij-cinematic-3d-css">#game-container{isolation:isolate;background:#101722}#world-canvas{display:none!important}#srij-3d-world{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}#owner-interact-hint{z-index:35}#owner-story-overlay{z-index:60}</style></head>
 <body class="text-slate-100">
 
   <!-- Hidden File Input for Owner Studio Photo Uploads -->
@@ -196,7 +196,7 @@
        MAIN INTERACTIVE 2.5D / 3RD-PERSON GAMEPLAY VIEWPORT CANVAS
        ========================================================================== -->
   <div id="game-container" class="relative w-full h-full overflow-hidden">
-    <canvas id="world-canvas" class="block w-full h-full"></canvas>
+    <canvas id="srij-3d-world"></canvas><canvas id="world-canvas" class="block w-full h-full"></canvas>
 
     <div id="owner-interact-hint">✦ PRESS E / ENTER TO MEET THE FOUNDER</div>
     <section id="owner-story-overlay" class="owner-story-overlay" aria-modal="true" role="dialog" aria-labelledby="owner-story-title">
@@ -1066,6 +1066,7 @@
     // 7. RENDERING PIPELINE: STREET SCENE, SHOWROOM INTERIOR & 3RD-PERSON HERO
     // ==========================================================================
     function drawWorld() {
+      if (window.SRIJ3D && window.SRIJ3D.update) { window.SRIJ3D.update({zone:state.zone,player:{x:state.player.x,y:state.player.y,angle:state.player.angle,walkPhase:state.player.walkPhase,isMoving:state.player.isMoving},nearbyItem:state.nearbyItem?state.nearbyItem.id:null,nearbyOwner:state.nearbyOwner}); return; }
       const W = canvas.width;
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
@@ -1964,5 +1965,73 @@
       gameLoop();
     });
   </script>
-</body>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+(()=>{
+const c=document.getElementById("srij-3d-world");if(!c)return;
+const r=new THREE.WebGLRenderer({canvas:c,antialias:true,powerPreference:"high-performance"});
+r.setPixelRatio(Math.min(devicePixelRatio||1,1.7));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x202b38);scene.fog=new THREE.FogExp2(0x202b38,.009);
+const cam=new THREE.PerspectiveCamera(54,1,.1,160),clock=new THREE.Clock();
+const M=(c,rough=.65,metal=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,...extra});
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const mat={cream:M(0xe9ddc8,.8),wall:M(0xd6c7b1,.85),navy:M(0x142a42,.45),gold:M(0xc6a15e,.3,.75),wood:M(0x62412e,.45),floor:M(0x805b40,.38),glass:new THREE.MeshPhysicalMaterial({color:0xc9e5eb,roughness:.08,metalness:.08,transmission:.24,transparent:true,opacity:.28}),skin:M(0xa96e51,.65),hair:M(0x1c120f,.42),red:M(0x9f1930,.3,.1),sariGold:M(0xd1b16e,.28,.3),teal:M(0x175c60,.42),dark:M(0x202326,.65),white:M(0xf0eee8,.35),leaf:M(0x315b3a,.8),blue:M(0x17477e,.3),green:M(0x17634b,.3),plum:M(0x5c2854,.3)};
+function addBox(g,w,h,d,m,x,y,z,cast=true){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;g.add(o);return o}
+function addCyl(g,rt,rb,h,m,x,y,z,n=24){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+function ball(g,rad,m,x,y,z,sx=1,sy=1,sz=1){let o=new THREE.Mesh(new THREE.SphereGeometry(rad,20,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o}
+const street=new THREE.Group(),shop=new THREE.Group();scene.add(street,shop);
+addBox(street,60,.2,48,M(0x272c32,.95),0,-.2,-4);addBox(street,60,.22,7,M(0x85827b,.9),0,-.02,8);
+addBox(street,32,8,1.2,mat.navy,0,4,-13);addBox(street,30,5.4,.35,mat.cream,0,3.1,-12.25);addBox(street,32,.9,1.35,mat.gold,0,8.25,-12.8);
+for(let i=0;i<9;i++){let x=-13.5+i*3.38;addBox(street,3.1,4.8,.08,mat.glass,x,3.05,-12);addBox(street,.07,5,.15,mat.gold,x+1.63,3.05,-11.88)}
+addBox(street,10,1.25,.3,mat.navy,0,7.1,-11.6);
+const signC=document.createElement("canvas");signC.width=1024;signC.height=220;const sg=signC.getContext("2d");sg.fillStyle="#142a42";sg.fillRect(0,0,1024,220);sg.strokeStyle="#d4b36e";sg.lineWidth=8;sg.strokeRect(12,12,1000,196);sg.textAlign="center";sg.fillStyle="#f4dfad";sg.font="bold 100px Georgia";sg.fillText("SRIJ FASHION",512,132);sg.font="28px Arial";sg.fillText("FASHION  •  TEXTILES  •  TRADITION",512,178);
+let sign=new THREE.Mesh(new THREE.PlaneGeometry(8.8,1.85),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signC)}));sign.position.set(0,7.1,-11.42);street.add(sign);
+for(let i=0;i<5;i++){let x=-9+i*4.5;addBox(street,1.35,.09,.65,mat.wood,x,.8,-11.2);addCyl(street,.24,.29,1.2,mat.white,x,.72,-11.2);addCyl(street,.5,.28,1.1,[mat.red,mat.gold,mat.blue,mat.green,mat.plum][i],x,.88,-11.22)}
+for(let x of [-17,17]){addCyl(street,.11,.15,5,M(0x292b2e),x,2.4,2);ball(street,.24,M(0xffd49a,.2,0,{emissive:0xffc16b,emissiveIntensity:1.5}),x,4.8,2)}
+// Boutique interior with timber floor, marble, glass, fluted panels and warm coves.
+addBox(shop,22,.24,17,mat.floor,0,-.15,0);addBox(shop,22,.2,17,mat.cream,0,6.2,0,false);addBox(shop,22,6.2,.3,mat.wall,0,3,-8.35);addBox(shop,.3,6.2,17,mat.wall,-11,3,0);addBox(shop,.3,6.2,17,mat.wall,11,3,0);
+addBox(shop,22,1.05,.25,mat.navy,0,5.55,-8.12);
+for(let i=0;i<48;i++)addBox(shop,.035,4.9,.04,i%5===0?mat.gold:mat.wood,-10.5+i*.445,2.9,-8.05,false);
+for(let i=0;i<5;i++){let x=-8.5+i*4.25;addBox(shop,3.25,3.8,.12,M(0xa78d70),x,3.2,-8);addBox(shop,3.05,3.55,.08,M(0xf5e8d6,.7,0,{emissive:0x503019,emissiveIntensity:.15}),x,3.2,-7.91);addBox(shop,3.3,.06,.25,mat.gold,x,1.3,-7.76);let spot=new THREE.SpotLight(0xffd5a0,34,10,.6,.7,1);spot.position.set(x,5.8,-5.8);spot.target.position.set(x,1.8,-7.8);shop.add(spot,spot.target);spot.castShadow=true}
+for(let i=0;i<7;i++){let x=-9+i*3;let l=new THREE.PointLight(0xffd5a0,17,8);l.position.set(x,5.9,-1);shop.add(l);addCyl(shop,.16,.16,.04,mat.gold,x,6.1,-1)}
+// Reception counter, marble top and gold reveal.
+addBox(shop,5.6,1.15,1.15,mat.cream,3.6,.7,-6.5);addBox(shop,5.7,.1,1.22,mat.gold,3.6,1.32,-6.5);addBox(shop,5.1,.75,1.02,mat.wood,3.6,.6,-6.42);addBox(shop,4.8,.7,.04,mat.cream,3.6,.65,-5.88);
+function rack(x,z,cols){addCyl(shop,.045,.045,3.2,mat.gold,x,2.2,z);addCyl(shop,.045,.045,3.2,mat.gold,x,2.2,z+2.6);addBox(shop,2.8,.06,.08,mat.gold,x,3.8,z+1.3);cols.forEach((co,i)=>{let g=new THREE.Group();g.position.set(x-1+i*.42,3.65,z+.3);shop.add(g);addBox(g,.32,1.8,.13,M(co,.3,.12),0,-.92,0);addBox(g,.025,1.65,.025,mat.gold,-.09,-.92,.08,false)})}
+rack(-8,-3,[0x8d1730,0xc5a14e,0x194780,0x17634b,0x602850]);rack(8,-2,[0xc5a14e,0x8d1730,0x17634b,0x194780,0xe4d4bb]);rack(-8,3,[0x194780,0x8d1730,0xc5a14e,0x602850,0x17634b]);
+for(let x of [-10,10]){addBox(shop,1.4,2.7,.8,mat.wood,x,1.4,-.3);for(let k=0;k<4;k++){addBox(shop,1.35,.06,.8,mat.gold,x,.45+k*.62,-.3);for(let j=0;j<3;j++)addBox(shop,.38,.22,.6,[mat.red,mat.blue,mat.gold,mat.green][(j+k)%4],x-.42+j*.42,.6+k*.62,-.3)}}
+// Mannequins wearing rich silk sarees on display plinths.
+const dpos=[[-5.5,-4.3],[0,-4],[5.5,-4.2],[-5.5,2.3],[0,2.9],[5.5,2.3]],dcol=[0x941a32,0xc7a34f,0x17457e,0x17634b,0x602850,0x9a3442];
+const displayGroups=[];
+dpos.forEach((p,i)=>{addCyl(shop,.95,.95,.22,mat.wood,p[0],.12,p[1],40);addCyl(shop,.84,.84,.08,mat.gold,p[0],.27,p[1],40);let g=new THREE.Group();g.position.set(p[0],0,p[1]);shop.add(g);addCyl(g,.12,.12,.08,mat.gold,0,.35,0);addCyl(g,.18,.26,.18,mat.white,0,.5,0);let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.7,5,14),mat.white);torso.position.y=1.55;g.add(torso);ball(g,.18,mat.white,0,2.15,0,.8,1.1,.8);let cloth=new THREE.Mesh(new THREE.CylinderGeometry(.28,.58,1.6,36,8,true),new THREE.MeshStandardMaterial({color:dcol[i],roughness:.28,metalness:.12,side:THREE.DoubleSide}));cloth.position.y=1;cloth.castShadow=true;g.add(cloth);for(let k=0;k<14;k++){let a=k*Math.PI*2/14;let edge=addBox(g,.018,1.48,.018,mat.gold,Math.sin(a)*.43,1,Math.cos(a)*.43,false);edge.rotation.y=a}let drape=new THREE.Mesh(new THREE.PlaneGeometry(.85,2,8,12),new THREE.MeshStandardMaterial({color:dcol[i],roughness:.3,side:THREE.DoubleSide}));drape.position.set(.22,1.55,.2);drape.rotation.z=-.12;g.add(drape);displayGroups.push(g)});
+addBox(shop,1.8,3.5,.1,mat.gold,-9,2.1,6.8);addBox(shop,1.65,3.35,.06,M(0xaebfc1,.1,.75),-9,2.1,6.75);
+addBox(shop,2.5,.4,1,mat.wood,8,.2,5.8);for(let i=0;i<8;i++)ball(shop,.35,mat.leaf,8+(Math.random()-.5),1.3+Math.random(),5.8+(Math.random()-.5),.8,1.4,.8);
+// Real-time lighting and soft shadow map.
+scene.add(new THREE.HemisphereLight(0xe4ecff,0x493626,1.7));let sun=new THREE.DirectionalLight(0xffe0b9,3.2);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;scene.add(sun);let fill=new THREE.PointLight(0xffc98b,28,24);fill.position.set(0,4,0);shop.add(fill);
+// Procedural animated character rigs. Hair length and cloth silhouette are deliberately emphasized from the rear camera.
+function person(owner){let root=new THREE.Group(),body=new THREE.Group();root.add(body);let skin=owner?mat.skin:M(0xb77c5c),cloth=owner?mat.red:mat.teal,lower=owner?mat.sariGold:mat.dark;
+let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,6,16),cloth);torso.position.y=1.45;torso.castShadow=true;body.add(torso);
+let skirt=new THREE.Mesh(new THREE.ConeGeometry(owner?.49:.38,1.05,28,1,true),lower);skirt.position.y=.8;skirt.castShadow=true;body.add(skirt);
+addCyl(body,.09,.1,.18,skin,0,2,0,16);ball(body,.22,skin,0,2.25,0,.84,1.1,.85);ball(body,.24,mat.hair,0,2.37,-.04,.96,.72,.94);
+for(let i=0;i<11;i++){let strand=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.78+(i%3)*.15,4,8),mat.hair);strand.position.set((i-5)*.05,1.82,-.2);strand.rotation.z=(i-5)*-.035;strand.castShadow=true;body.add(strand)}
+ball(body,.025,M(0x231815),-.08,2.29,.18);ball(body,.025,M(0x231815),.08,2.29,.18);ball(body,.025,owner?mat.gold:mat.gold,0,2.43,.19);
+let arms=[],legs=[];for(let side of [-1,1]){let a=new THREE.Group();a.position.set(side*.34,1.78,0);body.add(a);let sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.4,4,10),cloth);sleeve.position.y=-.25;a.add(sleeve);let fore=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.35,4,10),skin);fore.position.y=-.58;a.add(fore);arms.push(a);let l=new THREE.Group();l.position.set(side*.14,.48,0);body.add(l);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,10),lower);leg.position.y=-.28;l.add(leg);addBox(l,.2,.12,.38,M(0x171719),0,-.56,.08);legs.push(l)}
+if(owner){let p=new THREE.Mesh(new THREE.PlaneGeometry(.7,1.7,8,14),new THREE.MeshStandardMaterial({color:0xd6b775,roughness:.3,side:THREE.DoubleSide}));p.position.set(.3,1.28,-.08);p.rotation.z=-.18;body.add(p);for(let i=0;i<8;i++)addBox(body,.018,1.5,.018,mat.gold,-.02+i*.09,1.28,.02,false)}
+else{let d=new THREE.Mesh(new THREE.PlaneGeometry(.58,1.4,8,12),new THREE.MeshStandardMaterial({color:0xd2b67d,roughness:.4,side:THREE.DoubleSide}));d.position.set(.28,1.3,-.14);d.rotation.z=-.2;body.add(d)}
+root.userData={body,arms,legs};return root}
+let hero=person(false),owner=person(true);scene.add(hero,owner);let purse=addBox(hero,.3,.38,.14,M(0x493020),.43,1.05,.04);purse.rotation.z=-.12;
+// Camera follows behind and slightly above the character with gentle cinematic lag.
+let active="street",ready=false,last=clock.getElapsedTime(),look=V(0,1,0);
+function resize(){let w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}window.addEventListener("resize",resize);resize();
+window.SRIJ3D={update(data){let dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;if(data.zone!==active){active=data.zone;street.visible=active==="street";shop.visible=active==="interior";scene.background.set(active==="street"?0x202b38:0x2c241e);scene.fog.color.copy(scene.background);scene.fog.density=active==="street"?.009:.016;ready=false}
+let p=data.player,x=(p.x-.5)*18,z=(p.y-.5)*13,dir=V(Math.sin(p.angle),0,Math.cos(p.angle));hero.position.set(x,0,z);hero.rotation.y=Math.atan2(dir.x,dir.z);
+owner.position.set((.82-.5)*18,0,(.40-.5)*13);owner.rotation.y=Math.PI;
+let sw=p.isMoving?Math.sin(t*9)*.55:Math.sin(t*1.3)*.025;hero.userData.legs[0].rotation.x=sw;hero.userData.legs[1].rotation.x=-sw;hero.userData.arms[0].rotation.x=-sw*.7;hero.userData.arms[1].rotation.x=sw*.7;hero.userData.body.position.y=p.isMoving?Math.abs(Math.sin(t*9))*.035:Math.sin(t*1.4)*.01;
+owner.userData.arms[0].rotation.x=-.16+Math.sin(t*1.5)*.08;owner.userData.arms[1].rotation.x=.28+Math.sin(t*1.2)*.1;owner.userData.body.position.y=Math.sin(t*1.2)*.01;purse.position.y=1.05+(p.isMoving?Math.sin(t*9)*.035:0);
+let target=V(x,1.35,z).add(dir.clone().multiplyScalar(2.2)),goal=V(x-dir.x*5.8,3.55,z-dir.z*5.8);if(!ready){cam.position.copy(goal);look.copy(target);ready=true}
+let k=1-Math.exp(-dt*4.5);cam.position.lerp(goal,k);look.lerp(target,1-Math.exp(-dt*5));cam.lookAt(look);cam.fov=active==="interior"?56:52;cam.updateProjectionMatrix();r.render(scene,cam)}};
+street.visible=true;shop.visible=false;
+window.SRIJ3D.update({zone:"street",player:{x:.62,y:.84,angle:-Math.PI/2,isMoving:false},nearbyItem:null,nearbyOwner:false});
+})();
+</script></body>
 </html>

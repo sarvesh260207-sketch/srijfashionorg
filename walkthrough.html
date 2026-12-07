@@ -7,6 +7,11 @@
 canvas{display:block;width:100%;height:100%}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#1c3f93,#0d1b3d 70%);text-align:center;padding:24px;transition:opacity 1s}
 #title img{width:min(420px,70vw);border-radius:14px}
+#title .lookbook{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(760px,92vw);margin:2px auto 0}
+#title .lookbook figure{margin:0;min-width:0}
+#title .lookbook img{display:block;width:100%;height:clamp(76px,12vh,120px);object-fit:cover;border:1px solid rgba(242,183,5,.65);border-radius:8px}
+#title .lookbook figcaption{font: .72rem Arial,sans-serif;color:#f2dfb8;margin-top:5px}
+@media(max-width:560px){#title{gap:12px}#title .lookbook{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:96vw}#title .lookbook img{height:76px;border-radius:5px}#title .lookbook figcaption{font-size:.58rem;line-height:1.2}#title #logoImg{width:min(300px,68vw)}#title p{font-size:.88rem}}
 #title p{margin:0;max-width:34em;line-height:1.6;color:#e8dcc0}
 button{font:inherit;font-size:1.1rem;padding:.8em 2em;border:0;border-radius:999px;background:var(--gold);color:var(--ink);cursor:pointer;font-weight:700}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -22,7 +27,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="c"></canvas>
-<div id="title"><img id="logoImg" alt="SriJ Fashion logo"><p>Walk the street, step through the glass door and explore the SriJ Fashion showroom in third person.</p><button id="go">Start walkthrough</button><p style="font-size:.85rem">WASD move · Shift run · Mouse look (click to capture) · Scroll zoom</p></div>
+<div id="title"><img id="logoImg" alt="SriJ Fashion logo"><p>Explore the SriJ Fashion showroom and browse our featured collections.</p><div class="lookbook" aria-label="Featured SriJ Fashion collections"><figure><img src="https://res.cloudinary.com/no8q48dc/image/upload/v1796618129/WhatsApp_Image_2026-11-30_at_02.13.13.jpg" alt="Kanchipuram Silk Sarees" loading="eager"><figcaption>Kanchipuram Silk Sarees</figcaption></figure><figure><img src="https://res.cloudinary.com/no8q48dc/image/upload/v1796618122/WhatsApp_Image_2026-11-30_at_02.13.12.jpg" alt="Banarasi Sarees" loading="eager"><figcaption>Banarasi Sarees</figcaption></figure><figure><img src="https://res.cloudinary.com/no8q48dc/image/upload/v1796618111/WhatsApp_Image_2026-11-30_at_02.12.16_2.jpg" alt="Designer Blouses" loading="eager"><figcaption>Designer Blouses</figcaption></figure><figure><img src="https://res.cloudinary.com/no8q48dc/image/upload/v1796618108/WhatsApp_Image_2026-11-30_at_02.12.16_3.jpg" alt="Occasion Lehengas" loading="eager"><figcaption>Occasion Lehengas</figcaption></figure><figure><img src="https://res.cloudinary.com/no8q48dc/image/upload/v1796618106/WhatsApp_Image_2026-11-30_at_02.12.16_4.jpg" alt="Men's Silk Kurtas" loading="eager"><figcaption>Men's Silk Kurtas</figcaption></figure></div><button id="go">Start walkthrough</button><p style="font-size:.85rem">WASD move · Shift run · Mouse look (click to capture) · Scroll zoom</p></div>
 <div id="hud"><div class="bar" id="top"></div><div class="bar" id="bot"></div><div id="cap"></div>
 <div id="obj"><small>Objective</small><span id="objt"></span></div>
 <div id="keys">WASD move<br>Shift run<br>Mouse look<br>Scroll zoom</div>
